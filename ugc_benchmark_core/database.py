@@ -2,7 +2,7 @@
 Абстрактные интерфейсы для работы с основной базой данных.
 """
 from abc import ABC, abstractmethod
-from typing import Optional, List
+from typing import List
 import uuid
 from .entities import User, Movie, Like, Review, ReviewLike, Bookmark, MovieStats
 
@@ -33,14 +33,14 @@ class AbstractDatabaseRepository(ABC):
     async def create_user(self, user: User) -> User: pass
 
     @abstractmethod
-    async def get_random_user_id(self) -> Optional[uuid.UUID]: pass
+    async def get_random_user_id(self) -> uuid.UUID | None: pass
 
     # --- Movies ---
     @abstractmethod
     async def create_movie(self, movie: Movie) -> Movie: pass
 
     @abstractmethod
-    async def get_random_movie_id(self) -> Optional[uuid.UUID]: pass
+    async def get_random_movie_id(self) -> uuid.UUID | None: pass
 
     # --- Likes ---
     @abstractmethod
@@ -55,6 +55,18 @@ class AbstractDatabaseRepository(ABC):
     # --- Reviews ---
     @abstractmethod
     async def create_review(self, review: Review) -> Review: pass
+
+    @abstractmethod
+    async def add_or_update_review_like(self, review_like: ReviewLike) -> ReviewLike:
+        pass
+
+    @abstractmethod
+    async def remove_review_like(self, user_id: uuid.UUID, review_id: uuid.UUID) -> bool:
+        pass
+
+    @abstractmethod
+    async def get_review_stats(self, review_id: uuid.UUID) -> ReviewStats:
+        pass
 
     # --- Bookmarks ---
     @abstractmethod
@@ -78,3 +90,6 @@ class AbstractDatabaseRepository(ABC):
 
     @abstractmethod
     async def bulk_insert_reviews(self, reviews: List[Review]): pass
+
+    @abstractmethod
+    async def bulk_insert_review_likes(self, review_likes: List[ReviewLike]): pass

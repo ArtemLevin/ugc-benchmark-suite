@@ -39,6 +39,13 @@ class ReviewLike:
     timestamp: datetime
 
 @dataclass
+class ReviewStats:
+    total_likes: int = 0
+    total_dislikes: int = 0
+    avg_rating: float | None = None
+    total_ratings: int = 0
+
+@dataclass
 class Bookmark:
     user_id: uuid.UUID
     movie_id: uuid.UUID
