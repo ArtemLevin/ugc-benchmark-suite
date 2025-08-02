@@ -1,0 +1,172 @@
+name: Python CI/CD Checks
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+      - name: Make scripts executable
+        run: chmod +x scripts/*.sh
+      - name: Setup & Lint
+        run: |
+          ./scripts/ci_setup.sh
+          ./scripts/ci_lint.sh
+
+  type-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+      - name: Make scripts executable
+        run: chmod +x scripts/*.sh
+      - name: Setup & Type Check
+        run: |
+          ./scripts/ci_setup.sh
+          ./scripts/ci_type_check.sh
+      - name: Upload MyPy report
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: mypy-report
+          path: mypy_report.txt
+          if-no-files-found: ignore
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Make scripts executable
+        run: chmod +x scripts/*.sh
+      - name: Setup & Test
+        run: |
+          ./scripts/ci_setup.sh
+          ./scripts/ci_test.sh ${{ matrix.python-version }}
+      - name: Upload pytest results
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: pytest-results-${{ matrix.python-version }}
+          path: pytest-results-${{ matrix.python-version }}.xml
+          if-no-files-found: ignore
+
+
+  status-aggregator:
+    needs: [lint, type-check, test]
+    if: always()
+    runs-on: ubuntu-latest
+    outputs:
+      final_outcome: ${{ steps.check.outputs.final_outcome }}
+    steps:
+      - name: Check job results
+        id: check
+        run: |
+          LINT_RESULT=${{ needs.lint.result }}
+          MYPY_RESULT=${{ needs.type-check.result }}
+          TESTS_RESULT=${{ needs.test.result }}
+          
+          echo "Job Results:"
+          echo "  - Lint: $LINT_RESULT"
+          echo "  - MyPy: $MYPY_RESULT"
+          echo "  - Tests: $TESTS_RESULT"
+          
+          FINAL_OUTCOME="SUCCESS"
+          if [[ "$LINT_RESULT" != "success" ]] || [[ "$MYPY_RESULT" != "success" ]] || [[ "$TESTS_RESULT" != "success" ]]; then
+              FINAL_OUTCOME="FAILURE"
+          fi
+          
+          echo "final_outcome=$FINAL_OUTCOME" >> $GITHUB_OUTPUT
+
+  notify-telegram:
+    needs: [status-aggregator, type-check, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download MyPy report
+        uses: actions/download-artifact@v3
+        with:
+          name: mypy-report
+          path: ./artifacts/mypy
+
+      - name: Download Pytest reports
+        uses: actions/download-artifact@v3
+        with:
+          path: ./artifacts/pytest
+
+      - name: Make scripts executable
+        run: chmod +x scripts/*.sh
+
+
+      - name: Determine final status
+        id: final_status
+        run: |
+          OUTCOME_FROM_AGGREGATOR="${{ needs.status-aggregator.outputs.final_outcome }}"
+          echo "Outcome from aggregator job: $OUTCOME_FROM_AGGREGATOR"
+          
+          cat > final_status.env <<EOF
+          WORKFLOW_OUTCOME=$OUTCOME_FROM_AGGREGATOR
+          REPO_NAME=${{ github.repository }}
+          EVENT_NAME=${{ github.event_name }}
+          REF_NAME=${{ github.ref_name }}
+          COMMIT_SHA=${{ github.sha }}
+          RUN_URL=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EOF
+          
+          if [ -f "./artifacts/mypy/mypy_report.txt" ]; then
+              echo "MYPY_REPORT_AVAILABLE=true" >> $GITHUB_ENV
+          else
+              echo "MYPY_REPORT_AVAILABLE=false" >> $GITHUB_ENV
+          fi
+          
+          PYTEST_REPORT_COUNT=$(ls ./artifacts/pytest/pytest-results-*.xml 2>/dev/null | wc -l)
+          if [ "$PYTEST_REPORT_COUNT" -gt 0 ]; then
+              echo "PYTEST_REPORTS_AVAILABLE=true" >> $GITHUB_ENV
+          else
+              echo "PYTEST_REPORTS_AVAILABLE=false" >> $GITHUB_ENV
+          fi
+
+      - name: Send Telegram Notification
+        uses: appleboy/telegram-action@v0.1.1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_TOKEN }}
+          message: |
+            *CI Workflow Result:* `${{ env.WORKFLOW_OUTCOME }}`
+            *Repository:* ${{ github.repository }}
+            *Event:* ${{ github.event_name }}
+            *Branch/Tag:* `${{ github.ref_name }}`
+            *Commit SHA:* `${{ github.sha }}`
+
+            *Details:*
+            _Linting:_ `See job logs`
+            _MyPy:_ `See job logs` ${{ env.MYPY_REPORT_AVAILABLE && '(Report attached)' || '' }}
+            _Tests:_ `See job logs` ${{ env.PYTEST_REPORTS_AVAILABLE && '(Reports attached)' || '' }}
+
+            *Run URL:* [View Full Run](${{ env.RUN_URL }})
+
+            _This message was generated automatically._
+          format: markdown
+          document: |
+            ./artifacts/mypy/mypy_report.txt
+
