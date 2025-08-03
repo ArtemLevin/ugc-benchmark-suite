@@ -136,12 +136,35 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: ./artifacts/pytest
+      - name: Prepare Document List
+        id: prepare_docs
+        run: |
+          DOC_LIST=""
+          if [ -f "./artifacts/mypy/mypy_report.txt" ]; then
+            DOC_LIST="./artifacts/mypy/mypy_report.txt"
+          fi
+          mapfile -t PYTEST_FILES < <(find ./artifacts/pytest -name "pytest-results-*.xml" 2>/dev/null)
+          if [ ${#PYTEST_FILES[@]} -gt 0 ]; then
+             if [ -n "$DOC_LIST" ]; then
+               DOC_LIST="$DOC_LIST"$'\n'
+             fi
+             for file in "${PYTEST_FILES[@]}"; do
+                 DOC_LIST="$DOC_LIST$file"$'\n'
+             done
+             DOC_LIST="${DOC_LIST%$'\n'}"
+          fi
+          delimiter="$(openssl rand -hex 8)"
+          echo "doc_list<<${delimiter}" >> $GITHUB_OUTPUT
+          printf '%s' "$DOC_LIST" >> $GITHUB_OUTPUT
+          echo "${delimiter}" >> $GITHUB_OUTPUT
+          echo "Prepared document list (can be empty):"
+          echo "$DOC_LIST" 
+
       - name: Determine final status and prepare notification
         id: final_status
         run: |
           OUTCOME_FROM_AGGREGATOR="${{ needs.status-aggregator.outputs.final_outcome }}"
           echo "Outcome from aggregator job: $OUTCOME_FROM_AGGREGATOR"
-
           echo "WORKFLOW_OUTCOME=$OUTCOME_FROM_AGGREGATOR" >> $GITHUB_ENV
           echo "REPO_NAME=${{ github.repository }}" >> $GITHUB_ENV
           echo "EVENT_NAME=${{ github.event_name }}" >> $GITHUB_ENV
@@ -149,42 +172,8 @@ jobs:
           echo "COMMIT_SHA=${{ github.sha }}" >> $GITHUB_ENV
           echo "RUN_URL=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> $GITHUB_ENV
 
-          if [ -f "./artifacts/mypy/mypy_report.txt" ]; then
-              echo "MYPY_REPORT_AVAILABLE=true" >> $GITHUB_ENV
-          else
-              echo "MYPY_REPORT_AVAILABLE=false" >> $GITHUB_ENV
-          fi
 
-          PYTEST_REPORT_COUNT=$(ls ./artifacts/pytest/pytest-results-*.xml 2>/dev/null | wc -l)
-          if [ "$PYTEST_REPORT_COUNT" -gt 0 ]; then
-              echo "PYTEST_REPORTS_AVAILABLE=true" >> $GITHUB_ENV
-          else
-              echo "PYTEST_REPORTS_AVAILABLE=false" >> $GITHUB_ENV
-          fi
-
-      - name: Prepare Document List for Telegram
-        id: prepare_docs
-        run: |
-          DOCS_TO_SEND=""
-          if [ "$MYPY_REPORT_AVAILABLE" == "true" ]; then
-            DOCS_TO_SEND="./artifacts/mypy/mypy_report.txt"
-          fi
-          PYTEST_FILES=$(find ./artifacts/pytest -name "pytest-results-*.xml" 2>/dev/null)
-          if [ -n "$PYTEST_FILES" ]; then
-             if [ -n "$DOCS_TO_SEND" ]; then
-               DOCS_TO_SEND="$DOCS_TO_SEND"$'\n'
-             fi
-             while IFS= read -r file; do
-                 DOCS_TO_SEND="$DOCS_TO_SEND$file"$'\n'
-             done <<< "$PYTEST_FILES"
-             DOCS_TO_SEND="${DOCS_TO_SEND%$'\n'}"
-          fi
-          delimiter="$(openssl rand -hex 8)"
-          echo "docs<<${delimiter}" >> $GITHUB_OUTPUT
-          echo -n "$DOCS_TO_SEND" >> $GITHUB_OUTPUT
-          echo "${delimiter}" >> $GITHUB_OUTPUT
-
-      - name: Send Telegram Notification
+      - name: Send Telegram Notification (with docs if available)
         uses: appleboy/telegram-action@v0.1.1
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -197,9 +186,9 @@ jobs:
             *Commit SHA:* `${{ github.sha }}`
             *Details:*
             _Linting:_ `See job logs`
-            _MyPy:_ `See job logs` ${{ env.MYPY_REPORT_AVAILABLE == 'true' && '(Report attached)' || '' }}
-            _Tests:_ `See job logs` ${{ env.PYTEST_REPORTS_AVAILABLE == 'true' && '(Reports attached)' || '' }}
+            _MyPy:_ `See job logs` ${{ (env.MYPY_REPORT_AVAILABLE == 'true') && '(Report attached)' || '' }}
+            _Tests:_ `See job logs` ${{ (env.PYTEST_REPORTS_AVAILABLE == 'true') && '(Reports attached)' || '' }}
             *Run URL:* [View Full Run](${{ env.RUN_URL }})
             _This message was generated automatically._
           format: markdown
-          document: ${{ steps.prepare_docs.outputs.docs }}
+          document: ${{ steps.prepare_docs.outputs.doc_list }}
