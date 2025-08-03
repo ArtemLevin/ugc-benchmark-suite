@@ -1,5 +1,4 @@
 name: Python CI/CD Checks
-
 on:
   push:
     branches: [ "master" ]
@@ -12,32 +11,52 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Make scripts executable
-        run: chmod +x scripts/*.sh
+        run: |
+          if [ -d "scripts" ] && ls scripts/*.sh 1> /dev/null 2>&1; then
+            chmod +x scripts/*.sh
+          else
+            echo "Warning: 'scripts' directory or .sh files not found."
+          fi
       - name: Setup & Lint
         run: |
-          ./scripts/ci_setup.sh
-          ./scripts/ci_lint.sh
+          if [ -f "./scripts/ci_setup.sh" ] && [ -f "./scripts/ci_lint.sh" ]; then
+            ./scripts/ci_setup.sh
+            ./scripts/ci_lint.sh
+          else
+            echo "Error: Required scripts (ci_setup.sh or ci_lint.sh) not found."
+            exit 1
+          fi
 
   type-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Make scripts executable
-        run: chmod +x scripts/*.sh
+        run: |
+          if [ -d "scripts" ] && ls scripts/*.sh 1> /dev/null 2>&1; then
+            chmod +x scripts/*.sh
+          else
+            echo "Warning: 'scripts' directory or .sh files not found."
+          fi
       - name: Setup & Type Check
         run: |
-          ./scripts/ci_setup.sh
-          ./scripts/ci_type_check.sh
+          if [ -f "./scripts/ci_setup.sh" ] && [ -f "./scripts/ci_type_check.sh" ]; then
+            ./scripts/ci_setup.sh
+            ./scripts/ci_type_check.sh
+          else
+            echo "Error: Required scripts (ci_setup.sh or ci_type_check.sh) not found."
+            exit 1
+          fi
       - name: Upload MyPy report
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mypy-report
@@ -52,23 +71,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
       - name: Make scripts executable
-        run: chmod +x scripts/*.sh
+        run: |
+          if [ -d "scripts" ] && ls scripts/*.sh 1> /dev/null 2>&1; then
+            chmod +x scripts/*.sh
+          else
+            echo "Warning: 'scripts' directory or .sh files not found."
+          fi
       - name: Setup & Test
         run: |
-          ./scripts/ci_setup.sh
-          ./scripts/ci_test.sh ${{ matrix.python-version }}
+          if [ -f "./scripts/ci_setup.sh" ] && [ -f "./scripts/ci_test.sh" ]; then
+            ./scripts/ci_setup.sh
+            ./scripts/ci_test.sh ${{ matrix.python-version }}
+          else
+            echo "Error: Required scripts (ci_setup.sh or ci_test.sh) not found."
+            exit 1
+          fi
       - name: Upload pytest results
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: pytest-results-${{ matrix.python-version }}
           path: pytest-results-${{ matrix.python-version }}.xml
           if-no-files-found: ignore
-
 
   status-aggregator:
     needs: [lint, type-check, test]
@@ -83,17 +111,14 @@ jobs:
           LINT_RESULT=${{ needs.lint.result }}
           MYPY_RESULT=${{ needs.type-check.result }}
           TESTS_RESULT=${{ needs.test.result }}
-          
           echo "Job Results:"
           echo "  - Lint: $LINT_RESULT"
           echo "  - MyPy: $MYPY_RESULT"
           echo "  - Tests: $TESTS_RESULT"
-          
           FINAL_OUTCOME="SUCCESS"
           if [[ "$LINT_RESULT" != "success" ]] || [[ "$MYPY_RESULT" != "success" ]] || [[ "$TESTS_RESULT" != "success" ]]; then
               FINAL_OUTCOME="FAILURE"
           fi
-          
           echo "final_outcome=$FINAL_OUTCOME" >> $GITHUB_OUTPUT
 
   notify-telegram:
@@ -102,49 +127,62 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Download MyPy report
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           name: mypy-report
           path: ./artifacts/mypy
-
       - name: Download Pytest reports
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           path: ./artifacts/pytest
-
-      - name: Make scripts executable
-        run: chmod +x scripts/*.sh
-
-
-      - name: Determine final status
+      - name: Determine final status and prepare notification
         id: final_status
         run: |
           OUTCOME_FROM_AGGREGATOR="${{ needs.status-aggregator.outputs.final_outcome }}"
           echo "Outcome from aggregator job: $OUTCOME_FROM_AGGREGATOR"
-          
-          cat > final_status.env <<EOF
-          WORKFLOW_OUTCOME=$OUTCOME_FROM_AGGREGATOR
-          REPO_NAME=${{ github.repository }}
-          EVENT_NAME=${{ github.event_name }}
-          REF_NAME=${{ github.ref_name }}
-          COMMIT_SHA=${{ github.sha }}
-          RUN_URL=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          EOF
-          
+
+          echo "WORKFLOW_OUTCOME=$OUTCOME_FROM_AGGREGATOR" >> $GITHUB_ENV
+          echo "REPO_NAME=${{ github.repository }}" >> $GITHUB_ENV
+          echo "EVENT_NAME=${{ github.event_name }}" >> $GITHUB_ENV
+          echo "REF_NAME=${{ github.ref_name }}" >> $GITHUB_ENV
+          echo "COMMIT_SHA=${{ github.sha }}" >> $GITHUB_ENV
+          echo "RUN_URL=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> $GITHUB_ENV
+
           if [ -f "./artifacts/mypy/mypy_report.txt" ]; then
               echo "MYPY_REPORT_AVAILABLE=true" >> $GITHUB_ENV
           else
               echo "MYPY_REPORT_AVAILABLE=false" >> $GITHUB_ENV
           fi
-          
+
           PYTEST_REPORT_COUNT=$(ls ./artifacts/pytest/pytest-results-*.xml 2>/dev/null | wc -l)
           if [ "$PYTEST_REPORT_COUNT" -gt 0 ]; then
               echo "PYTEST_REPORTS_AVAILABLE=true" >> $GITHUB_ENV
           else
               echo "PYTEST_REPORTS_AVAILABLE=false" >> $GITHUB_ENV
           fi
+
+      - name: Prepare Document List for Telegram
+        id: prepare_docs
+        run: |
+          DOCS_TO_SEND=""
+          if [ "$MYPY_REPORT_AVAILABLE" == "true" ]; then
+            DOCS_TO_SEND="./artifacts/mypy/mypy_report.txt"
+          fi
+          PYTEST_FILES=$(find ./artifacts/pytest -name "pytest-results-*.xml" 2>/dev/null)
+          if [ -n "$PYTEST_FILES" ]; then
+             if [ -n "$DOCS_TO_SEND" ]; then
+               DOCS_TO_SEND="$DOCS_TO_SEND"$'\n'
+             fi
+             while IFS= read -r file; do
+                 DOCS_TO_SEND="$DOCS_TO_SEND$file"$'\n'
+             done <<< "$PYTEST_FILES"
+             DOCS_TO_SEND="${DOCS_TO_SEND%$'\n'}"
+          fi
+          delimiter="$(openssl rand -hex 8)"
+          echo "docs<<${delimiter}" >> $GITHUB_OUTPUT
+          echo -n "$DOCS_TO_SEND" >> $GITHUB_OUTPUT
+          echo "${delimiter}" >> $GITHUB_OUTPUT
 
       - name: Send Telegram Notification
         uses: appleboy/telegram-action@v0.1.1
@@ -157,16 +195,11 @@ jobs:
             *Event:* ${{ github.event_name }}
             *Branch/Tag:* `${{ github.ref_name }}`
             *Commit SHA:* `${{ github.sha }}`
-
             *Details:*
             _Linting:_ `See job logs`
-            _MyPy:_ `See job logs` ${{ env.MYPY_REPORT_AVAILABLE && '(Report attached)' || '' }}
-            _Tests:_ `See job logs` ${{ env.PYTEST_REPORTS_AVAILABLE && '(Reports attached)' || '' }}
-
+            _MyPy:_ `See job logs` ${{ env.MYPY_REPORT_AVAILABLE == 'true' && '(Report attached)' || '' }}
+            _Tests:_ `See job logs` ${{ env.PYTEST_REPORTS_AVAILABLE == 'true' && '(Reports attached)' || '' }}
             *Run URL:* [View Full Run](${{ env.RUN_URL }})
-
             _This message was generated automatically._
           format: markdown
-          document: |
-            ./artifacts/mypy/mypy_report.txt
-
+          document: ${{ steps.prepare_docs.outputs.docs }}
