@@ -136,6 +136,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: ./artifacts/pytest
+
       - name: Prepare Document List
         id: prepare_docs
         run: |
@@ -151,14 +152,22 @@ jobs:
              for file in "${PYTEST_FILES[@]}"; do
                  DOC_LIST="$DOC_LIST$file"$'\n'
              done
+             # Удаляем последнюю добавленную новую строку
              DOC_LIST="${DOC_LIST%$'\n'}"
           fi
-          delimiter="$(openssl rand -hex 8)"
-          echo "doc_list<<${delimiter}" >> $GITHUB_OUTPUT
-          printf '%s' "$DOC_LIST" >> $GITHUB_OUTPUT
-          echo "${delimiter}" >> $GITHUB_OUTPUT
+          
           echo "Prepared document list (can be empty):"
-          echo "$DOC_LIST" 
+          echo "$DOC_LIST" # Для логгирования
+
+          # --- Исправленная запись в GITHUB_OUTPUT ---
+          delimiter="$(openssl rand -hex 8)"
+          {
+            echo "doc_list<<${delimiter}"
+            # Используем echo, который автоматически добавляет \n
+            echo "$DOC_LIST"
+            # Убедимся, что разделитель находится на новой строке
+            echo "${delimiter}"
+          } >> $GITHUB_OUTPUT
 
       - name: Determine final status and prepare notification
         id: final_status
