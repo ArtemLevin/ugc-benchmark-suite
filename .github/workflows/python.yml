@@ -37,7 +37,7 @@ jobs:
           ./scripts/ci_setup.sh
           ./scripts/ci_type_check.sh
       - name: Upload MyPy report
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mypy-report
@@ -62,7 +62,7 @@ jobs:
           ./scripts/ci_setup.sh
           ./scripts/ci_test.sh ${{ matrix.python-version }}
       - name: Upload pytest results
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: pytest-results-${{ matrix.python-version }}
@@ -97,17 +97,16 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-
       - uses: actions/checkout@v4
 
       - name: Download MyPy report
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           name: mypy-report
           path: ./artifacts/mypy
 
       - name: Download Pytest reports
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           path: ./artifacts/pytest
 
@@ -152,5 +151,3 @@ jobs:
 
             _This message was generated automatically._
           format: markdown
-          document: ./artifacts/mypy/mypy_report.txt
-
