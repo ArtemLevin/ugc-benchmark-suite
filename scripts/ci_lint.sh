@@ -1,10 +1,6 @@
 #!/bin/bash
-
 set -e
-
 echo "===== Linting Script ====="
-
-# Переменная для хранения общего статуса
 LINT_FAILED=false
 
 echo "1/3: Running black (code formatter check)..."
@@ -24,7 +20,6 @@ else
 fi
 
 echo "3/3: Running ruff (linter)..."
-# Используем формат github для аннотаций в интерфейсе GitHub
 if ruff check . --output-format github; then
     echo "   Ruff check: PASSED"
 else
@@ -34,9 +29,7 @@ fi
 
 if [ "$LINT_FAILED" = true ]; then
     echo "===== Linting FAILED ====="
-    echo "LINTING_OUTCOME=FAILURE" >> $GITHUB_ENV
     exit 1
 else
     echo "===== Linting PASSED ====="
-    echo "LINTING_OUTCOME=SUCCESS" >> $GITHUB_ENV
 fi
