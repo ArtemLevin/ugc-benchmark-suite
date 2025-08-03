@@ -4,7 +4,7 @@
 from abc import ABC, abstractmethod
 from typing import List
 import uuid
-from .entities import User, Movie, Like, Review, ReviewLike, Bookmark, MovieStats
+from .entities import User, Movie, Like, Review, ReviewLike, ReviewStats, Bookmark, MovieStats
 
 
 class AbstractDatabaseConnection(ABC):
