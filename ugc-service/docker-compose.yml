@@ -1,0 +1,63 @@
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: ugc_mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    networks:
+      - ugc_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: ugc_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_/data
+    networks:
+      - ugc_network
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: ugc_jaeger
+    restart: unless-stopped
+    ports:
+      - "16686:16686"  # UI
+      - "14268:14268"  # HTTP collector
+      - "6831:6831/udp" # UDP collector
+    networks:
+      - ugc_network
+
+  ugc-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ugc_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+    env_file:
+      - .env
+    depends_on:
+      - mongodb
+      - redis
+      - jaeger
+    networks:
+      - ugc_network
+
+volumes:
+  mongodb_
+  redis_
+
+networks:
+  ugc_network:
+    driver: bridge
