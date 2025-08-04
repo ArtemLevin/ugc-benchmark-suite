@@ -6,7 +6,7 @@ services:
     ports:
       - "27017:27017"
     volumes:
-      - mongodb_/data/db
+      - mongodb_data:/data/db
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
@@ -20,7 +20,7 @@ services:
     ports:
       - "6379:6379"
     volumes:
-      - redis_/data
+      - redis_data:/data
     networks:
       - ugc_network
 
@@ -55,8 +55,8 @@ services:
       - ugc_network
 
 volumes:
-  mongodb_
-  redis_
+  mongodb_data:
+  redis_data:
 
 networks:
   ugc_network:
