@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import List
 from uuid import UUID
 from contextlib import asynccontextmanager
@@ -38,7 +39,7 @@ class LikeRepository(BaseRepository[Like]):
             return None
 
         await like.set(like_data.model_dump(exclude_unset=True))
-        like.updated_at = like.created_at
+        like.updated_at = datetime.now(timezone.utc)
         return like
 
 

@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from typing import List
 from uuid import UUID
 
@@ -38,7 +39,7 @@ class BookmarkRepository(BaseRepository[Bookmark]):
             return None
 
         await bookmark.set(bookmark_data)
-        bookmark.updated_at = bookmark.created_at
+        bookmark.updated_at = datetime.now(timezone.utc)
         return bookmark
 
 

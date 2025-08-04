@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import List
 from uuid import UUID
 
@@ -23,7 +24,7 @@ class ReviewRepository(BaseRepository[Review]):
             return None
 
         await review.set(review_data.model_dump(exclude_unset=True))
-        review.updated_at = review.created_at
+        review.updated_at = datetime.now(timezone.utc)
         return review
 
 
