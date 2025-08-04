@@ -26,33 +26,33 @@ class LikeService:
             return LikeResponse.model_validate(like)
 
 
-async def get_like(self, like_id: UUID) -> LikeResponse | None:
-    async with self.transaction_context():
-        like = await self.repository.get_by_id(like_id)
-        if not like:
-            return None
-        return LikeResponse.model_validate(like)
+    async def get_like(self, like_id: UUID) -> LikeResponse | None:
+        async with self.transaction_context():
+            like = await self.repository.get_by_id(like_id)
+            if not like:
+                return None
+            return LikeResponse.model_validate(like)
 
 
-async def update_like(self, like_id: UUID, like_data: LikeUpdate) -> LikeResponse | None:
-    async with self.transaction_context():
-        like = await self.repository.update(like_id, like_data)
-        if not like:
-            return None
-        return LikeResponse.model_validate(like)
+    async def update_like(self, like_id: UUID, like_data: LikeUpdate) -> LikeResponse | None:
+        async with self.transaction_context():
+            like = await self.repository.update(like_id, like_data)
+            if not like:
+                return None
+            return LikeResponse.model_validate(like)
 
 
-async def delete_like(self, like_id: UUID) -> bool:
-    async with self.transaction_context():
-        return await self.repository.delete(like_id)
+    async def delete_like(self, like_id: UUID) -> bool:
+        async with self.transaction_context():
+            return await self.repository.delete(like_id)
 
 
-async def get_film_likes(self, film_id: UUID, skip: int = 0, limit: int = 100) -> List[LikeResponse]:
-    async with self.transaction_context():
-        likes = await self.repository.list_by_film(film_id, skip, limit)
-        return [LikeResponse.model_validate(l) for l in likes]
+    async def get_film_likes(self, film_id: UUID, skip: int = 0, limit: int = 100) -> List[LikeResponse]:
+        async with self.transaction_context():
+            likes = await self.repository.list_by_film(film_id, skip, limit)
+            return [LikeResponse.model_validate(l) for l in likes]
 
 
-async def get_average_rating(self, film_id: UUID) -> float:
-    async with self.transaction_context():
-        return await self.repository.get_average_rating(film_id)
+    async def get_average_rating(self, film_id: UUID) -> float:
+        async with self.transaction_context():
+            return await self.repository.get_average_rating(film_id)

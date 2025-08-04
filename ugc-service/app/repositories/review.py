@@ -13,35 +13,35 @@ class ReviewRepository(BaseRepository[Review]):
         return review
 
 
-async def get_by_id(self, id: UUID) -> Review | None:
-    return await Review.get(id)
+    async def get_by_id(self, id: UUID) -> Review | None:
+        return await Review.get(id)
 
 
-async def update(self, id: UUID, review_data: ReviewUpdate) -> Review | None:
-    review = await self.get_by_id(id)
-    if not review:
-        return None
+    async def update(self, id: UUID, review_data: ReviewUpdate) -> Review | None:
+        review = await self.get_by_id(id)
+        if not review:
+            return None
 
-    await review.set(review_data.model_dump(exclude_unset=True))
-    review.updated_at = review.created_at
-    return review
-
-
-async def delete(self, id: UUID) -> bool:
-    review = await self.get_by_id(id)
-    if not review:
-        return False
-    await review.delete()
-    return True
+        await review.set(review_data.model_dump(exclude_unset=True))
+        review.updated_at = review.created_at
+        return review
 
 
-async def list(self, skip: int = 0, limit: int = 100) -> List[Review]:
-    return await Review.find_all().skip(skip).limit(limit).to_list()
+    async def delete(self, id: UUID) -> bool:
+        review = await self.get_by_id(id)
+        if not review:
+            return False
+        await review.delete()
+        return True
 
 
-async def list_by_film(self, film_id: UUID, skip: int = 0, limit: int = 100) -> List[Review]:
-    return await Review.find(Review.film_id == film_id).skip(skip).limit(limit).to_list()
+    async def list(self, skip: int = 0, limit: int = 100) -> List[Review]:
+        return await Review.find_all().skip(skip).limit(limit).to_list()
 
 
-async def list_by_user(self, user_id: UUID, skip: int = 0, limit: int = 100) -> List[Review]:
-    return await Review.find(Review.user_id == user_id).skip(skip).limit(limit).to_list()
+    async def list_by_film(self, film_id: UUID, skip: int = 0, limit: int = 100) -> List[Review]:
+        return await Review.find(Review.film_id == film_id).skip(skip).limit(limit).to_list()
+
+
+    async def list_by_user(self, user_id: UUID, skip: int = 0, limit: int = 100) -> List[Review]:
+        return await Review.find(Review.user_id == user_id).skip(skip).limit(limit).to_list()
