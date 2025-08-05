@@ -1,5 +1,6 @@
-import pytest
 from uuid import uuid4
+
+import pytest
 
 
 class TestLikesAPI:
@@ -35,7 +36,7 @@ class TestLikesAPI:
             like_data = {
                 "user_id": str(uuid4()),  # Разные пользователи
                 "film_id": str(sample_film_id),
-                "rating": 7 + i
+                "rating": 7 + i,
             }
             response = test_client.post("/api/v1/likes/", json=like_data)
             assert response.status_code == 201
@@ -56,7 +57,7 @@ class TestLikesAPI:
             like_data = {
                 "user_id": str(uuid4()),
                 "film_id": str(sample_film_id),
-                "rating": rating
+                "rating": rating,
             }
             response = test_client.post("/api/v1/likes/", json=like_data)
             assert response.status_code == 201

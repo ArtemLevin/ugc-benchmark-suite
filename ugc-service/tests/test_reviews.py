@@ -1,5 +1,6 @@
-import pytest
 from uuid import uuid4
+
+import pytest
 
 
 class TestReviewsAPI:
@@ -24,9 +25,11 @@ class TestReviewsAPI:
         """Тест обновления рецензии"""
         update_data = {
             "title": "Обновленный заголовок",
-            "content": "Обновленный текст рецензии"
+            "content": "Обновленный текст рецензии",
         }
-        response = test_client.put(f"/api/v1/reviews/{created_review.id}", json=update_data)
+        response = test_client.put(
+            f"/api/v1/reviews/{created_review.id}", json=update_data
+        )
         assert response.status_code == 200
         data = response.json()
         assert data["title"] == "Обновленный заголовок"
@@ -43,7 +46,7 @@ class TestReviewsAPI:
                 "film_id": str(sample_film_id),
                 "title": f"Рецензия {i + 1}",
                 "content": f"Содержание рецензии {i + 1}",
-                "rating": 8
+                "rating": 8,
             }
             response = test_client.post("/api/v1/reviews/", json=review_data)
             assert response.status_code == 201
@@ -65,7 +68,7 @@ class TestReviewsAPI:
                 "film_id": str(uuid4()),  # Разные фильмы
                 "title": f"Моя рецензия {i + 1}",
                 "content": f"Мое мнение о фильме {i + 1}",
-                "rating": 7 + i
+                "rating": 7 + i,
             }
             response = test_client.post("/api/v1/reviews/", json=review_data)
             assert response.status_code == 201

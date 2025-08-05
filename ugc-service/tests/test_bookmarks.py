@@ -1,7 +1,6 @@
-import pytest
-import asyncio
 from uuid import uuid4
-from httpx import AsyncClient
+
+import pytest
 
 
 class TestBookmarksAPI:
@@ -60,13 +59,15 @@ class TestBookmarksAPI:
         assert get_response.status_code == 404
 
     @pytest.mark.asyncio
-    async def test_get_user_bookmarks(self, test_client, sample_user_id, sample_film_id):
+    async def test_get_user_bookmarks(
+        self, test_client, sample_user_id, sample_film_id
+    ):
         """Тест получения закладок пользователя"""
         # Создаем несколько закладок
-        for i in range(3):
+        for _i in range(3):
             bookmark_data = {
                 "user_id": str(sample_user_id),
-                "film_id": str(uuid4())  # Разные фильмы
+                "film_id": str(uuid4()),  # Разные фильмы
             }
             response = test_client.post("/api/v1/bookmarks/", json=bookmark_data)
             assert response.status_code == 201
@@ -88,8 +89,12 @@ class TestBookmarksAPI:
         assert response.json() is True
 
     @pytest.mark.asyncio
-    async def test_check_bookmark_not_exists(self, test_client, sample_user_id, sample_film_id):
+    async def test_check_bookmark_not_exists(
+        self, test_client, sample_user_id, sample_film_id
+    ):
         """Тест проверки несуществующей закладки"""
-        response = test_client.get(f"/api/v1/bookmarks/check/{sample_user_id}/{sample_film_id}")
+        response = test_client.get(
+            f"/api/v1/bookmarks/check/{sample_user_id}/{sample_film_id}"
+        )
         assert response.status_code == 200
         assert response.json() is False

@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
-from motor.motor_asyncio import AsyncIOMotorClient
+
 from beanie import init_beanie
+from motor.motor_asyncio import AsyncIOMotorClient
 
 from app.models.bookmark import Bookmark
 from app.models.like import Like
@@ -24,12 +25,11 @@ class DatabaseManager:
     async def connect(self):
         try:
             self.client = AsyncIOMotorClient(self.mongodb_url)
-            await self.client.admin.command('ping')
+            await self.client.admin.command("ping")
             self.database = self.client[self.database_name]
 
             await init_beanie(
-                database=self.database,
-                document_models=[Bookmark, Like, Review]
+                database=self.database, document_models=[Bookmark, Like, Review]
             )
             print("Database connected successfully")
         except Exception as e:

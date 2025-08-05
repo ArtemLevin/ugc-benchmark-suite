@@ -1,5 +1,6 @@
 from datetime import datetime
 from uuid import UUID
+
 from pydantic import BaseModel, Field
 
 
@@ -16,8 +17,8 @@ class ReviewCreate(ReviewBase):
 
 
 class ReviewUpdate(BaseModel):
-    title: str | None  = Field(None, max_length=200)
-    content: str | None  = Field(None, max_length=5000)
+    title: str | None = Field(None, max_length=200)
+    content: str | None = Field(None, max_length=5000)
     rating: int | None = Field(None, ge=0, le=10)
 
 

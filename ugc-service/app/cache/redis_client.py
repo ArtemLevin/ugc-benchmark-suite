@@ -1,5 +1,7 @@
 from contextlib import asynccontextmanager
-from redis.asyncio import Redis, ConnectionPool
+
+from redis.asyncio import ConnectionPool, Redis
+
 
 class RedisManager:
     def __init__(self, redis_url: str):

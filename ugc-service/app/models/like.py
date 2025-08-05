@@ -1,5 +1,7 @@
 from uuid import UUID
+
 from pydantic import Field, validator
+
 from app.models.base import BaseDocument
 
 
@@ -10,14 +12,10 @@ class Like(BaseDocument):
 
     class Settings:
         name = "likes"
-        indexes = [
-            "user_id",
-            "film_id",
-            [("user_id", 1), ("film_id", 1)]
-        ]
+        indexes = ["user_id", "film_id", [("user_id", 1), ("film_id", 1)]]
 
-    @validator('rating')
+    @validator("rating")
     def validate_rating(cls, v):
         if not 0 <= v <= 10:
-            raise ValueError('Rating must be between 0 and 10')
+            raise ValueError("Rating must be between 0 and 10")
         return v

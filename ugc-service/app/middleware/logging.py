@@ -1,8 +1,9 @@
-import structlog
 import time
+from contextlib import asynccontextmanager
+
+import structlog
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
-from contextlib import asynccontextmanager
 
 logger = structlog.get_logger()
 
@@ -16,7 +17,7 @@ async def request_logging_context(request: Request):
         method=request.method,
         url=str(request.url),
         client_host=request.client.host if request.client else None,
-        headers=dict(request.headers)
+        headers=dict(request.headers),
     )
 
     try:

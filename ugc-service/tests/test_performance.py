@@ -1,10 +1,8 @@
+import asyncio
+import time
 from uuid import uuid4
 
 import pytest
-import asyncio
-import time
-from concurrent.futures import ThreadPoolExecutor
-from typing import List
 
 
 class TestPerformance:
@@ -17,16 +15,11 @@ class TestPerformance:
 
         # Создаем 50 закладок параллельно
         tasks = []
-        for i in range(50):
-            bookmark_data = {
-                "user_id": str(sample_user_id),
-                "film_id": str(uuid4())
-            }
+        for _i in range(50):
+            bookmark_data = {"user_id": str(sample_user_id), "film_id": str(uuid4())}
             task = asyncio.create_task(
                 asyncio.to_thread(
-                    test_client.post,
-                    "/api/v1/bookmarks/",
-                    json=bookmark_data
+                    test_client.post, "/api/v1/bookmarks/", json=bookmark_data
                 )
             )
             tasks.append(task)
@@ -45,7 +38,9 @@ class TestPerformance:
         assert total_time < 5.0
 
     @pytest.mark.asyncio
-    async def test_bulk_like_creation_and_rating_calculation(self, test_client, sample_film_id):
+    async def test_bulk_like_creation_and_rating_calculation(
+        self, test_client, sample_film_id
+    ):
         """Тест массового создания лайков и расчета рейтинга"""
         start_time = time.time()
 
@@ -57,14 +52,10 @@ class TestPerformance:
             like_data = {
                 "user_id": str(uuid4()),
                 "film_id": str(sample_film_id),
-                "rating": rating
+                "rating": rating,
             }
             task = asyncio.create_task(
-                asyncio.to_thread(
-                    test_client.post,
-                    "/api/v1/likes/",
-                    json=like_data
-                )
+                asyncio.to_thread(test_client.post, "/api/v1/likes/", json=like_data)
             )
             tasks.append(task)
 
@@ -82,7 +73,9 @@ class TestPerformance:
 
         end_time = time.time()
         total_time = end_time - start_time
-        print(f"Bulk like creation and rating calculation took {total_time:.2f} seconds")
+        print(
+            f"Bulk like creation and rating calculation took {total_time:.2f} seconds"
+        )
         assert total_time < 3.0
 
     @pytest.mark.asyncio
@@ -98,13 +91,11 @@ class TestPerformance:
                 "film_id": str(uuid4()),
                 "title": f"Рецензия {i + 1}",
                 "content": f"Содержание рецензии {i + 1}" * 10,  # Длинный текст
-                "rating": (i % 10) + 1
+                "rating": (i % 10) + 1,
             }
             task = asyncio.create_task(
                 asyncio.to_thread(
-                    test_client.post,
-                    "/api/v1/reviews/",
-                    json=review_data
+                    test_client.post, "/api/v1/reviews/", json=review_data
                 )
             )
             create_tasks.append(task)
@@ -119,17 +110,16 @@ class TestPerformance:
         assert total_time < 4.0
 
     @pytest.mark.asyncio
-    async def test_database_connection_pool_performance(self, test_client, sample_user_id):
+    async def test_database_connection_pool_performance(
+        self, test_client, sample_user_id
+    ):
         """Тест производительности пула соединений"""
         start_time = time.time()
 
         # Выполняем 100 последовательных операций
         successful_operations = 0
-        for i in range(100):
-            bookmark_data = {
-                "user_id": str(sample_user_id),
-                "film_id": str(uuid4())
-            }
+        for _i in range(100):
+            bookmark_data = {"user_id": str(sample_user_id), "film_id": str(uuid4())}
             response = test_client.post("/api/v1/bookmarks/", json=bookmark_data)
             if response.status_code == 201:
                 successful_operations += 1
@@ -145,7 +135,10 @@ class TestPerformance:
         end_time = time.time()
         total_time = end_time - start_time
         operations_per_second = 200 / total_time  # 100 созданий + 100 удалений
-        print(f"Performed 200 operations in {total_time:.2f} seconds ({operations_per_second:.2f} ops/sec)")
+        print(
+            f"Performed 200 operations in {total_time:.2f} "
+            f"seconds ({operations_per_second:.2f} ops/sec)"
+        )
 
         # Должно быть не менее 50 операций в секунду
         assert operations_per_second > 50

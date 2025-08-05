@@ -1,20 +1,20 @@
-import uvicorn
 from contextlib import asynccontextmanager
+
+import sentry_sdk
+import structlog
+import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-import sentry_sdk
 from opentelemetry import trace
-from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.exporter.jaeger.thrift import JaegerExporter
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-import structlog
 
+from app.api.v1.routes import router as api_router
+from app.cache.redis_client import RedisManager
 from app.config import settings
 from app.database import DatabaseManager
-from app.api.v1.routes import router as api_router
 from app.middleware.logging import LoggingMiddleware
-from app.cache.redis_client import RedisManager
 
 if settings.SENTRY_DSN:
     sentry_sdk.init(
@@ -29,9 +29,7 @@ try:
         agent_host_name=settings.JAEGER_HOST,
         agent_port=settings.JAEGER_PORT,
     )
-    trace.get_tracer_provider().add_span_processor(
-        BatchSpanProcessor(jaeger_exporter)
-    )
+    trace.get_tracer_provider().add_span_processor(BatchSpanProcessor(jaeger_exporter))
 except Exception as e:
     print(f"Warning: Could not initialize Jaeger: {e}")
 
@@ -56,7 +54,9 @@ structlog.configure(
 async def lifespan(app: FastAPI):
     print("Starting application...")
 
-    app.state.db_manager = DatabaseManager(settings.MONGODB_URL, settings.MONGODB_DATABASE)
+    app.state.db_manager = DatabaseManager(
+        settings.MONGODB_URL, settings.MONGODB_DATABASE
+    )
     app.state.redis_manager = RedisManager(settings.REDIS_URL)
 
     async with app.state.db_manager as db_manager:
@@ -75,7 +75,7 @@ app = FastAPI(
     description="API для работы с закладками, лайками и рецензиями",
     version="1.0.0",
     debug=settings.DEBUG,
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 app.add_middleware(LoggingMiddleware)
@@ -95,7 +95,7 @@ async def health_check():
     return {
         "status": "ok",
         "environment": settings.ENVIRONMENT,
-        "database": "connected" if hasattr(app.state, 'db') else "disconnected"
+        "database": "connected" if hasattr(app.state, "db") else "disconnected",
     }
 
 

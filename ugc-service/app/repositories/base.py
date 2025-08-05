@@ -1,9 +1,9 @@
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar, List
-from uuid import UUID
 from contextlib import asynccontextmanager
+from typing import Generic, List, TypeVar
+from uuid import UUID
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 class BaseRepository(ABC, Generic[T]):
