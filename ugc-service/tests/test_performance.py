@@ -1,144 +1,147 @@
-import asyncio
-import time
-from uuid import uuid4
-
+import uuid
 import pytest
+import time
+import asyncio
+from httpx import AsyncClient
+
+pytestmark = pytest.mark.performance
+
+BASE = "/api/v1"
 
 
-class TestPerformance:
-    """Нагрузочные тесты"""
+@pytest.fixture
+async def async_client(test_app):
+    """
+    Асинхронный тестовый клиент на базе httpx.AsyncClient
+    Привязан к FastAPI-приложению.
+    """
+    async with AsyncClient(app=test_app, base_url="http://test") as client:
+        yield client
 
-    @pytest.mark.asyncio
-    async def test_concurrent_bookmark_creation(self, test_client, sample_user_id):
-        """Тест одновременного создания множества закладок"""
-        start_time = time.time()
 
-        # Создаем 50 закладок параллельно
-        tasks = []
-        for _i in range(50):
-            bookmark_data = {"user_id": str(sample_user_id), "film_id": str(uuid4())}
-            task = asyncio.create_task(
-                asyncio.to_thread(
-                    test_client.post, "/api/v1/bookmarks/", json=bookmark_data
-                )
-            )
-            tasks.append(task)
+@pytest.mark.parametrize(
+    "count, timeout_sec",
+    [
+        (50, 5.0),   # 50 параллельных закладок за ≤5 сек
+        (100, 10.0)  # 100 — за ≤10 сек (пример расширения)
+    ],
+)
+@pytest.mark.asyncio
+async def test_concurrent_bookmark_creation(
+    async_client, sample_user_id, clean_database, count, timeout_sec
+):
+    """
+    Параметризованный нагрузочный тест: создаём `count` закладок параллельно
+    и проверяем, что прошло не дольше `timeout_sec`.
+    """
+    start = time.perf_counter()
+    tasks = []
+    for _ in range(count):
+        payload = {"user_id": str(sample_user_id), "film_id": str(uuid.uuid4())}
+        tasks.append(async_client.post(BASE + "/bookmarks/", json=payload))
 
-        responses = await asyncio.gather(*tasks)
+    responses = await asyncio.gather(*tasks)
 
-        # Проверяем результаты
-        successful_creations = sum(1 for r in responses if r.status_code == 201)
-        assert successful_creations == 50
+    assert sum(1 for r in responses if r.status_code == 201) == count
 
-        end_time = time.time()
-        total_time = end_time - start_time
-        print(f"Created 50 bookmarks in {total_time:.2f} seconds")
+    elapsed = time.perf_counter() - start
+    # технический лог, выводится только если тест падает
+    print(f"Created {count} bookmarks in {elapsed:.2f}s (timeout {timeout_sec}s)")
+    assert elapsed < timeout_sec
 
-        # Проверяем, что время выполнения приемлемое (меньше 5 секунд)
-        assert total_time < 5.0
 
-    @pytest.mark.asyncio
-    async def test_bulk_like_creation_and_rating_calculation(
-        self, test_client, sample_film_id
-    ):
-        """Тест массового создания лайков и расчета рейтинга"""
-        start_time = time.time()
+@pytest.mark.asyncio
+async def test_bulk_like_creation_and_rating(
+    async_client, sample_film_id, clean_database
+):
+    """
+    Тест массового создания лайков и проверки среднего.
+    30 параллельных запросов на создание + синхронный запрос среднего.
+    """
+    ratings = [6, 7, 8, 9, 10] * 6
+    start = time.perf_counter()
 
-        # Создаем 30 лайков с разными рейтингами
-        ratings = [6, 7, 8, 9, 10] * 6  # 30 оценок
-        tasks = []
-
-        for rating in ratings:
-            like_data = {
-                "user_id": str(uuid4()),
+    tasks = [
+        async_client.post(
+            BASE + "/likes/",
+            json={
+                "user_id": str(uuid.uuid4()),
                 "film_id": str(sample_film_id),
-                "rating": rating,
-            }
-            task = asyncio.create_task(
-                asyncio.to_thread(test_client.post, "/api/v1/likes/", json=like_data)
-            )
-            tasks.append(task)
-
-        responses = await asyncio.gather(*tasks)
-        successful_creations = sum(1 for r in responses if r.status_code == 201)
-        assert successful_creations == 30
-
-        # Получаем средний рейтинг
-        rating_response = test_client.get(f"/api/v1/likes/rating/{sample_film_id}")
-        assert rating_response.status_code == 200
-
-        avg_rating = rating_response.json()
-        expected_avg = sum(ratings) / len(ratings)
-        assert abs(avg_rating - expected_avg) < 0.01
-
-        end_time = time.time()
-        total_time = end_time - start_time
-        print(
-            f"Bulk like creation and rating calculation took {total_time:.2f} seconds"
+                "rating": r,
+            },
         )
-        assert total_time < 3.0
+        for r in ratings
+    ]
+    responses = await asyncio.gather(*tasks)
+    created = sum(1 for r in responses if r.status_code == 201)
+    assert created == len(ratings)
 
-    @pytest.mark.asyncio
-    async def test_concurrent_review_operations(self, test_client):
-        """Тест одновременных операций с рецензиями"""
-        start_time = time.time()
+    avg_resp = await async_client.get(BASE + f"/likes/rating/{sample_film_id}")
+    assert avg_resp.status_code == 200
+    avg = avg_resp.json()
+    expected = sum(ratings) / len(ratings)
 
-        # Создаем 20 рецензий параллельно
-        create_tasks = []
-        for i in range(20):
-            review_data = {
-                "user_id": str(uuid4()),
-                "film_id": str(uuid4()),
-                "title": f"Рецензия {i + 1}",
-                "content": f"Содержание рецензии {i + 1}" * 10,  # Длинный текст
-                "rating": (i % 10) + 1,
-            }
-            task = asyncio.create_task(
-                asyncio.to_thread(
-                    test_client.post, "/api/v1/reviews/", json=review_data
-                )
-            )
-            create_tasks.append(task)
+    assert pytest.approx(avg, rel=1e-3) == expected
 
-        create_responses = await asyncio.gather(*create_tasks)
-        successful_creations = sum(1 for r in create_responses if r.status_code == 201)
-        assert successful_creations == 20
+    elapsed = time.perf_counter() - start
+    print(f"30 likes + rating in {elapsed:.2f}s")
+    assert elapsed < 3.0
 
-        end_time = time.time()
-        total_time = end_time - start_time
-        print(f"Created 20 reviews in {total_time:.2f} seconds")
-        assert total_time < 4.0
 
-    @pytest.mark.asyncio
-    async def test_database_connection_pool_performance(
-        self, test_client, sample_user_id
-    ):
-        """Тест производительности пула соединений"""
-        start_time = time.time()
+@pytest.mark.asyncio
+async def test_concurrent_review_creation(
+    async_client, clean_database
+):
+    """
+    Создаём 20 рецензий параллельно и проверяем время.
+    """
+    count = 20
+    start = time.perf_counter()
+    tasks = []
+    for i in range(count):
+        payload = {
+            "user_id": str(uuid.uuid4()),
+            "film_id": str(uuid.uuid4()),
+            "title": f"Review #{i+1}",
+            "content": "Long text " * 20,
+            "rating": (i % 10) + 1,
+        }
+        tasks.append(async_client.post(BASE + "/reviews/", json=payload))
 
-        # Выполняем 100 последовательных операций
-        successful_operations = 0
-        for _i in range(100):
-            bookmark_data = {"user_id": str(sample_user_id), "film_id": str(uuid4())}
-            response = test_client.post("/api/v1/bookmarks/", json=bookmark_data)
-            if response.status_code == 201:
-                successful_operations += 1
+    resp_list = await asyncio.gather(*tasks)
+    created = sum(1 for r in resp_list if r.status_code == 201)
+    assert created == count
 
-                # Удаляем закладку сразу после создания
-                bookmark_id = response.json()["id"]
-                delete_response = test_client.delete(f"/api/v1/bookmarks/{bookmark_id}")
-                if delete_response.status_code != 204:
-                    print(f"Warning: Failed to delete bookmark {bookmark_id}")
+    elapsed = time.perf_counter() - start
+    print(f"Created {count} reviews in {elapsed:.2f}s")
+    assert elapsed < 4.0
 
-        assert successful_operations == 100
 
-        end_time = time.time()
-        total_time = end_time - start_time
-        operations_per_second = 200 / total_time  # 100 созданий + 100 удалений
-        print(
-            f"Performed 200 operations in {total_time:.2f} "
-            f"seconds ({operations_per_second:.2f} ops/sec)"
-        )
+@pytest.mark.asyncio
+async def test_db_connection_pool_performance(
+    async_client, sample_user_id, clean_database
+):
+    """
+    Последовательные операции: 100 созданий + 100 удалений.
+    Измеряем ops/sec на уровне приложения + БД.
+    """
+    count = 100
+    start = time.perf_counter()
+    ops = 0
 
-        # Должно быть не менее 50 операций в секунду
-        assert operations_per_second > 50
+    for _ in range(count):
+        bm_payload = {"user_id": str(sample_user_id), "film_id": str(uuid.uuid4())}
+        create = await async_client.post(BASE + "/bookmarks/", json=bm_payload)
+        if create.status_code == 201:
+            ops += 1
+            bid = create.json()["id"]
+            delete = await async_client.delete(BASE + f"/bookmarks/{bid}")
+            if delete.status_code == 204:
+                ops += 1
+
+    elapsed = time.perf_counter() - start
+    ops_per_sec = ops / elapsed
+    print(f"Performed {ops} ops in {elapsed:.2f}s → {ops_per_sec:.2f} ops/sec")
+
+    assert ops == 2 * count
+    assert ops_per_sec > 50
