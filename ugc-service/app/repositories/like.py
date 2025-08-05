@@ -13,7 +13,8 @@ class LikeRepository(BaseRepository[Like]):
             Like.user_id == like_data.user_id, Like.film_id == like_data.film_id
         )
         if existing:
-            updated_like = await self.update(existing.id, LikeUpdate(rating=like_data.rating))
+            updated_like = \
+                await self.update(existing.id, LikeUpdate(rating=like_data.rating))
             if updated_like is not None:
                 return updated_like
             else:
