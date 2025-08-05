@@ -8,6 +8,7 @@ from app.models.like import Like
 from app.models.review import Review
 
 
+
 class DatabaseManager:
     def __init__(self, mongodb_url: str, database_name: str):
         self.mongodb_url = mongodb_url
