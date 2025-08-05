@@ -1,7 +1,8 @@
 from uuid import UUID
 
-from app.models.base import BaseDocument
 from pydantic import Field, validator
+
+from app.models.base import BaseDocument
 
 
 class Like(BaseDocument):
