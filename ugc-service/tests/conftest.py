@@ -31,7 +31,7 @@ async def test_app() -> AsyncGenerator[FastAPI, None]:
 
 
 @pytest.fixture(scope="function")
-async def test_client(test_app: FastAPI) -> TestClient:
+def test_client(test_app: FastAPI) -> TestClient:
     """Создает тестовый клиент для API"""
     with TestClient(test_app) as client:
         yield client
