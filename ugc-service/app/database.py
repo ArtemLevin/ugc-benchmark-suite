@@ -1,11 +1,10 @@
 from contextlib import asynccontextmanager
 
-from beanie import init_beanie
-from motor.motor_asyncio import AsyncIOMotorClient
-
 from app.models.bookmark import Bookmark
 from app.models.like import Like
 from app.models.review import Review
+from beanie import init_beanie
+from motor.motor_asyncio import AsyncIOMotorClient
 
 
 class DatabaseManager:
