@@ -39,3 +39,10 @@ select = [
 # --- Настройки для отдельных правил ---
 [tool.ruff.lint.mccabe]
 max-complexity = 10
+
+[tool.mypy]
+python_version = "3.11"
+files = ["ugc-service/app", "ugc_benchmark_core"]
+color_output = true
+error_summary = true
+ignore_missing_imports = true
