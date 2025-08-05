@@ -1,81 +1,85 @@
-from uuid import uuid4
-
+import uuid
 import pytest
+from dateutil.parser import isoparse
+
+BASE = "/api/v1"
 
 
 class TestReviewsAPI:
     """Тесты для API рецензий"""
 
-    @pytest.mark.asyncio
-    async def test_create_review(self, test_client, sample_review_data):
-        """Тест создания рецензии"""
-        response = test_client.post("/api/v1/reviews/", json=sample_review_data)
+    def test_create_review(self, test_client, sample_review_data, clean_database):
+        url = f"{BASE}/reviews/"
+        payload = sample_review_data
+
+        response = test_client.post(url, json=payload)
+
         assert response.status_code == 201
         data = response.json()
-        assert data["user_id"] == sample_review_data["user_id"]
-        assert data["film_id"] == sample_review_data["film_id"]
-        assert data["title"] == sample_review_data["title"]
-        assert data["content"] == sample_review_data["content"]
-        assert data["rating"] == sample_review_data["rating"]
-        assert "id" in data
-        assert "created_at" in data
 
-    @pytest.mark.asyncio
-    async def test_update_review(self, test_client, created_review):
-        """Тест обновления рецензии"""
-        update_data = {
-            "title": "Обновленный заголовок",
-            "content": "Обновленный текст рецензии",
-        }
-        response = test_client.put(
-            f"/api/v1/reviews/{created_review.id}", json=update_data
-        )
+        assert data["user_id"] == payload["user_id"]
+        assert data["film_id"] == payload["film_id"]
+        assert data["title"] == payload["title"]
+        assert data["content"] == payload["content"]
+        assert data["rating"] == payload["rating"]
+
+        assert uuid.UUID(data["id"])
+        isoparse(data["created_at"])
+
+
+    @pytest.mark.parametrize("new_title,new_content", [
+        ("Новый заголовок", "Новое содержание"),
+        ("Ещё один заголовок", "Ещё один текст рецензии"),
+    ])
+    def test_update_review(self, test_client, created_review, new_title, new_content):
+        review_id = str(created_review.id)
+        url = f"{BASE}/reviews/{review_id}"
+        payload = {"title": new_title, "content": new_content}
+
+        response = test_client.put(url, json=payload)
+
         assert response.status_code == 200
         data = response.json()
-        assert data["title"] == "Обновленный заголовок"
-        assert data["content"] == "Обновленный текст рецензии"
-        assert data["id"] == str(created_review.id)
+        assert data["id"] == review_id
+        assert data["title"] == new_title
+        assert data["content"] == new_content
 
-    @pytest.mark.asyncio
-    async def test_get_film_reviews(self, test_client, sample_film_id):
-        """Тест получения рецензий фильма"""
-        # Создаем несколько рецензий для одного фильма
+
+    def test_get_film_reviews(self, test_client, sample_film_id, clean_database):
         for i in range(2):
-            review_data = {
-                "user_id": str(uuid4()),
+            payload = {
+                "user_id": str(uuid.uuid4()),
                 "film_id": str(sample_film_id),
-                "title": f"Рецензия {i + 1}",
-                "content": f"Содержание рецензии {i + 1}",
+                "title": f"Рецензия {i+1}",
+                "content": f"Содержание {i+1}",
                 "rating": 8,
             }
-            response = test_client.post("/api/v1/reviews/", json=review_data)
-            assert response.status_code == 201
+            resp = test_client.post(f"{BASE}/reviews/", json=payload)
+            assert resp.status_code == 201
 
-        # Получаем рецензии фильма
-        response = test_client.get(f"/api/v1/reviews/film/{sample_film_id}")
+        response = test_client.get(f"{BASE}/reviews/film/{sample_film_id}")
+
         assert response.status_code == 200
         data = response.json()
-        assert len(data) == 2
+        assert isinstance(data, list) and len(data) == 2
         assert all(item["film_id"] == str(sample_film_id) for item in data)
 
-    @pytest.mark.asyncio
-    async def test_get_user_reviews(self, test_client, sample_user_id):
-        """Тест получения рецензий пользователя"""
-        # Создаем несколько рецензий от одного пользователя
+
+    def test_get_user_reviews(self, test_client, sample_user_id, clean_database):
         for i in range(2):
-            review_data = {
+            payload = {
                 "user_id": str(sample_user_id),
-                "film_id": str(uuid4()),  # Разные фильмы
-                "title": f"Моя рецензия {i + 1}",
-                "content": f"Мое мнение о фильме {i + 1}",
+                "film_id": str(uuid.uuid4()),
+                "title": f"Моя рецензия {i+1}",
+                "content": f"Моё мнение {i+1}",
                 "rating": 7 + i,
             }
-            response = test_client.post("/api/v1/reviews/", json=review_data)
-            assert response.status_code == 201
+            resp = test_client.post(f"{BASE}/reviews/", json=payload)
+            assert resp.status_code == 201
 
-        # Получаем рецензии пользователя
-        response = test_client.get(f"/api/v1/reviews/user/{sample_user_id}")
+        response = test_client.get(f"{BASE}/reviews/user/{sample_user_id}")
+
         assert response.status_code == 200
         data = response.json()
-        assert len(data) == 2
+        assert isinstance(data, list) and len(data) == 2
         assert all(item["user_id"] == str(sample_user_id) for item in data)
