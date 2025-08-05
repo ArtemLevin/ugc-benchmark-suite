@@ -1,11 +1,10 @@
+from contextlib import asynccontextmanager
+
 import sentry_sdk
 import structlog
 import uvicorn
-from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
 from opentelemetry import trace
 from opentelemetry.exporter.jaeger.thrift import JaegerExporter
 from opentelemetry.sdk.trace import TracerProvider
