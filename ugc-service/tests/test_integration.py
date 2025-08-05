@@ -125,10 +125,9 @@ class TestIntegration:
                     "user_id": str(user_id),
                     "film_id": str(film_id),
                     "title": f"Рецензия от пользователя {str(user_id)[:8]}",
-                    "content":
-                        f"Мое мнение о фильме. Рейтинг: {user_data['actions']['rating']}",
-                    "rating":
-                        user_data["actions"]["rating"],
+                    "content": f"Мое мнение о фильме. "
+                               f"Рейтинг: {user_data['actions']['rating']}",
+                    "rating": user_data["actions"]["rating"],
                 }
                 response = test_client.post("/api/v1/reviews/", json=review_data)
                 assert response.status_code == 201

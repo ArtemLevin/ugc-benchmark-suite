@@ -120,7 +120,7 @@ async def benchmark_realtime_like_add_and_read(
     import random
 
     new_rating = random.randint(0, 10)
-    like_data = type( # noqa: F841
+    like_data = type(  # noqa: F841
         "Like",
         (),
         {
@@ -233,8 +233,7 @@ async def benchmark_review_like_add_and_read(
     )
     if cache_update_time is not None:
         logger.info(
-            f"[Бенчмарк] Обновление кэша рецензии: "
-            f"{cache_update_time*1000:.2f} мс"
+            f"[Бенчмарк] Обновление кэша рецензии: " f"{cache_update_time*1000:.2f} мс"
         )
     logger.info(
         f"[Бенчмарк] Чтение статистики рецензии "

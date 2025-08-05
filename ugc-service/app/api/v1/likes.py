@@ -46,7 +46,7 @@ async def create_like(
 
 @router.get("/{like_id}", response_model=LikeResponse)
 async def get_like(
-    like_id: UUID, service: LikeService = Depends(get_like_service) # noqa: B008
+    like_id: UUID, service: LikeService = Depends(get_like_service)  # noqa: B008
 ):
     async with api_operation_context("get_like"):
         like = await service.get_like(like_id)
@@ -74,7 +74,7 @@ async def update_like(
 
 @router.delete("/{like_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_like(
-    like_id: UUID, service: LikeService = Depends(get_like_service) # noqa: B008
+    like_id: UUID, service: LikeService = Depends(get_like_service)  # noqa: B008
 ):
     async with api_operation_context("delete_like"):
         deleted = await service.delete_like(like_id)
