@@ -126,7 +126,7 @@ class TestIntegration:
                     "film_id": str(film_id),
                     "title": f"Рецензия от пользователя {str(user_id)[:8]}",
                     "content": f"Мое мнение о фильме. "
-                               f"Рейтинг: {user_data['actions']['rating']}",
+                    f"Рейтинг: {user_data['actions']['rating']}",
                     "rating": user_data["actions"]["rating"],
                 }
                 response = test_client.post("/api/v1/reviews/", json=review_data)
