@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 
 import sentry_sdk
@@ -7,6 +8,7 @@ from app.api.v1.routes import router as api_router
 from app.cache.redis_client import RedisManager
 from app.config import settings
 from app.database import DatabaseManager
+from app.logging_config import setup_file_logging
 from app.middleware.logging import LoggingMiddleware
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -94,6 +96,8 @@ app.add_middleware(
 
 app.include_router(api_router, prefix="/api/v1")
 
+if os.getenv("LOG_FILE_PATH"):
+    setup_file_logging()
 
 @app.get("/health", tags=["health"])
 async def health_check():

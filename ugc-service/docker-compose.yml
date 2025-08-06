@@ -1,3 +1,12 @@
+volumes:
+  mongodb_data:
+  sentry_postgres_data:
+  redis_data:
+
+networks:
+  ugc_network:
+    driver: bridge
+
 services:
   mongodb:
     image: mongo:6.0
@@ -30,8 +39,8 @@ services:
     restart: unless-stopped
     ports:
       - "16686:16686"  # UI
-      - "14268:14268"  # HTTP collector
-      - "6831:6831/udp" # UDP collector
+      - "14268:14268"  # HTTP
+      - "6831:6831/udp" # UDP
     networks:
       - ugc_network
 
@@ -54,10 +63,97 @@ services:
     networks:
       - ugc_network
 
-volumes:
-  mongodb_data:
-  redis_data:
+  db-sentry:
+    image: postgres:13
+    container_name: ugc_db_sentry
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${SENTRY_DB_USER}
+      POSTGRES_PASSWORD: ${SENTRY_DB_PASSWORD}
+      POSTGRES_DB: ${SENTRY_DB_NAME}
+    volumes:
+      - sentry_postgres_data:/var/lib/postgresql/data
+    networks:
+      - ugc_network
 
-networks:
-  ugc_network:
-    driver: bridge
+  redis-sentry:
+    image: redis:7-alpine
+    container_name: ugc_redis_sentry
+    restart: unless-stopped
+    env_file:
+      - .env
+    networks:
+      - ugc_network
+
+  sentry:
+    image: sentry:latest
+    container_name: ugc_sentry
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      - db-sentry
+      - redis-sentry
+    ports:
+      - "9000:9000"
+    environment:
+      SENTRY_SECRET_KEY:       ${SENTRY_SECRET_KEY}
+      SENTRY_DB_USER:          ${SENTRY_DB_USER}
+      SENTRY_DB_PASSWORD:      ${SENTRY_DB_PASSWORD}
+      SENTRY_DB_NAME:          ${SENTRY_DB_NAME}
+      SENTRY_POSTGRES_HOST:    db-sentry
+      SENTRY_POSTGRES_PORT:    ${SENTRY_POSTGRES_PORT}
+      SENTRY_REDIS_HOST:       redis-sentry
+      SENTRY_REDIS_PORT:       ${SENTRY_REDIS_PORT}
+      SENTRY_REDIS_DB:         ${SENTRY_REDIS_DB}
+    command: >
+      sh -c "
+        sentry upgrade --noinput &&
+        sentry run web
+      "
+    networks:
+      - ugc_network
+
+  sentry-worker:
+    image: sentry:latest
+    container_name: ugc_sentry_worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      - sentry
+    command: sentry run worker
+    networks:
+      - ugc_network
+
+  sentry-cron:
+    image: sentry:latest
+    container_name: ugc_sentry_cron
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      - sentry
+    command: sentry run cron
+    networks:
+      - ugc_network
+
+  ugc_tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      MONGODB_URL: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/${TEST_MONGODB_DB_NAME}
+      REDIS_URL: redis://redis:6379/2
+      JAEGER_HOST: jaeger
+    command: ["tail", "-f", "/dev/null"]
+    depends_on:
+      - mongodb
+      - redis
+    volumes:
+      - ./tests:/app/tests
+      - ./app:/app/app
+    networks:
+      - ugc_network
