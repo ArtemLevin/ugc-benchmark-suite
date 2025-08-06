@@ -1,0 +1,35 @@
+import asyncio
+import logging
+import os
+from datetime import datetime
+from implementations.mongo_redis.config import MongoRedisBenchmarkConfig
+from implementations.mongo_redis.runner import MongoRedisBenchmarkRunner
+from ugc_benchmark_core.logger import setup_logger
+
+setup_logger("ugc_benchmark", level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+results_dir = "benchmark_results"
+os.makedirs(results_dir, exist_ok=True)
+timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+results_file_path = os.path.join(results_dir, f"benchmark_results_{timestamp}.txt")
+
+
+async def main():
+    logger.info("=== ИНИЦИАЛИЗАЦИЯ БЕНЧМАРКА MONGODB + REDIS ===")
+    logger.info(f"Результаты будут сохранены в: {results_file_path}")
+
+    config = MongoRedisBenchmarkConfig()
+    runner = MongoRedisBenchmarkRunner(config)
+
+    try:
+        await runner.run()
+        logger.info("=== БЕНЧМАРК ЗАВЕРШЕН УСПЕШНО ===")
+    except Exception as e:
+        logger.error(f"Ошибка во время выполнения бенчмарка: {e}", exc_info=True)
+    finally:
+        logger.info("=== БЕНЧМАРК ЗАВЕРШЕН ===")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

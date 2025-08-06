@@ -1,0 +1,15 @@
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: ugc-mongo
+    ports:
+      - "27017:27017"
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.2
+    container_name: ugc-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
