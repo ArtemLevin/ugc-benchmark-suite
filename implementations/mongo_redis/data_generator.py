@@ -3,11 +3,14 @@ import logging
 import uuid
 from datetime import datetime, timedelta
 import random
+from typing import Dict
 from ugc_benchmark_core.entities import Bookmark, Like, Movie, Review, ReviewLike, User
 from implementations.mongo_redis.db_repository import MongoDbRepository
 from ugc_benchmark_core.config import AbstractBenchmarkConfig
 from ugc_benchmark_core.data_generator import AbstractDataGenerator
+
 logger = logging.getLogger(__name__)
+
 
 class MongoRedisDataGenerator(AbstractDataGenerator):
     def __init__(self, config: AbstractBenchmarkConfig, db_repo: MongoDbRepository):
@@ -29,6 +32,7 @@ class MongoRedisDataGenerator(AbstractDataGenerator):
             Movie(id=uuid.uuid4(), title=f"Movie_{i}")
             for i in range(self.config.num_movies)
         ]
+        movie_dict: Dict[str, Movie] = {str(movie.id): movie for movie in movies}
         await self.db_repo.bulk_insert_movies(movies)
         logger.info("Фильмы созданы.")
 
@@ -36,7 +40,7 @@ class MongoRedisDataGenerator(AbstractDataGenerator):
         likes_batch = []
         batch_size = 10000
         for user in users:
-            liked_movie_ids = random.sample([str(movie.id) for movie in movies], k=min(self.config.likes_per_user, len(movies)))
+            liked_movie_ids = random.sample(list(movie_dict.keys()), k=min(self.config.likes_per_user, len(movies)))
             for movie_id_str in liked_movie_ids:
                 movie_id = uuid.UUID(movie_id_str)
                 like = Like(
@@ -59,7 +63,8 @@ class MongoRedisDataGenerator(AbstractDataGenerator):
         bookmarks_batch = []
         batch_size = 10000
         for user in users:
-            bookmarked_movie_ids = random.sample([str(movie.id) for movie in movies], k=min(self.config.bookmarks_per_user, len(movies)))
+            bookmarked_movie_ids = random.sample(list(movie_dict.keys()),
+                                                 k=min(self.config.bookmarks_per_user, len(movies)))
             for movie_id_str in bookmarked_movie_ids:
                 movie_id = uuid.UUID(movie_id_str)
                 bookmark = Bookmark(
@@ -81,14 +86,21 @@ class MongoRedisDataGenerator(AbstractDataGenerator):
         reviews_batch = []
         batch_size = 5000
         for user in users:
-            reviewed_movie_ids = random.sample([str(movie.id) for movie in movies], k=min(self.config.reviews_per_user, len(movies)))
+            # Убедимся, что мы не пытаемся выбрать больше фильмов, чем есть
+            num_reviews_to_generate = min(self.config.reviews_per_user, len(movies))
+            if num_reviews_to_generate == 0:
+                continue  # Пропустить пользователя, если фильмов нет
+            reviewed_movie_ids = random.sample(list(movie_dict.keys()), k=num_reviews_to_generate)
             for movie_id_str in reviewed_movie_ids:
                 movie_id = uuid.UUID(movie_id_str)
+                # Используем словарь для получения объекта Movie и его названия
+                movie_obj = movie_dict[movie_id_str]
                 review = Review(
                     id=uuid.uuid4(),
                     movie_id=movie_id,
                     user_id=user.id,
-                    text=f"Это рецензия пользователя {user.name} на фильм {movies[0].title}.",
+                    # Используем название фильма из movie_obj
+                    text=f"Это рецензия пользователя {user.name} на фильм {movie_obj.title}.",
                     created_at=datetime.utcnow() - timedelta(days=random.randint(0, 365))
                 )
                 reviews_batch.append(review)
@@ -102,26 +114,43 @@ class MongoRedisDataGenerator(AbstractDataGenerator):
         logger.info("Рецензии созданы.")
 
         logger.info("Генерация лайков к рецензиям...")
+        # Получаем ID рецензий после их вставки
         review_cursor = self.db_repo.db["reviews"].find({}, {"_id": 1})
         review_ids = [str(doc["_id"]) async for doc in review_cursor]
+
+        if not review_ids:
+            logger.info("Нет рецензий для генерации лайков.")
+            logger.info("Генерация данных завершена.")
+            return
+
         review_likes_batch = []
         batch_size = 10000
-        for user in users:
-            for review_id_str in review_ids:
-                if random.random() < 0.1:
-                    review_like = ReviewLike(
-                        user_id=user.id,
-                        review_id=review_id_str,
-                        rating=random.randint(0, 10),
-                        timestamp=datetime.utcnow() - timedelta(days=random.randint(0, 365))
-                    )
-                    review_likes_batch.append(review_like)
-                    if len(review_likes_batch) >= batch_size:
-                        await self.db_repo.bulk_insert_review_likes(review_likes_batch)
-                        logger.debug(f"Вставлен батч лайков к рецензиям размером {len(review_likes_batch)}")
-                        review_likes_batch = []
+        total_likes_to_generate = len(users) * len(review_ids) // 10  # Примерно 10% от макс. возможных
+        likes_generated = 0
+
+
+        while likes_generated < total_likes_to_generate and review_ids:
+            user = random.choice(users)
+            review_id_str = random.choice(review_ids)
+
+            # Создаем лайк к рецензии
+            review_like = ReviewLike(
+                user_id=user.id,
+                review_id=review_id_str,
+                rating=random.randint(0, 10),
+                timestamp=datetime.utcnow() - timedelta(days=random.randint(0, 365))
+            )
+            review_likes_batch.append(review_like)
+            likes_generated += 1
+
+            if len(review_likes_batch) >= batch_size:
+                await self.db_repo.bulk_insert_review_likes(review_likes_batch)
+                logger.debug(f"Вставлен батч лайков к рецензиям размером {len(review_likes_batch)}")
+                review_likes_batch = []
+
         if review_likes_batch:
             await self.db_repo.bulk_insert_review_likes(review_likes_batch)
             logger.debug(f"Вставлен последний батч лайков к рецензиям размером {len(review_likes_batch)}")
         logger.info("Лайки к рецензиям созданы.")
+
         logger.info("Генерация данных завершена.")
