@@ -1,6 +1,5 @@
 import os
 from uuid import UUID, uuid4
-
 import pytest
 import pytest_asyncio
 from app.database import DatabaseManager
@@ -11,19 +10,17 @@ from app.models.review import Review
 from beanie import init_beanie
 from fastapi import FastAPI
 from httpx import AsyncClient
+from urllib.parse import urlparse, urlunparse
 
 os.environ["MONGODB_URL"] = os.getenv(
-    "MONGODB_URL", "mongodb://localhost:27017/test_ugc_service"
+    "MONGODB_URL", "mongodb://root:example@localhost:27017/test_ugc_service_db_integration?authSource=admin"
 )
-os.environ["REDIS_URL"] = os.getenv("REDIS_URL", "redis://localhost:6379/1")
+os.environ["REDIS_URL"] = os.getenv("REDIS_URL", "redis://localhost:6379/2")
 
 
 @pytest.fixture(scope="session")
 def test_db_name():
-    """
-    Генерируем уникальное имя БД для сессии тестов
-    чтобы избежать коллизий при параллельном запуске.
-    """
+    """Генерируем уникальное имя БД для сессии тестов."""
     return f"test_ugc_service_{uuid4().hex}"
 
 
@@ -33,38 +30,49 @@ async def test_db_manager(test_db_name):
     Поднимаем реальное соединение к Mongo, инициализируем Beanie
     с нужными моделями. После всех тестов — дропаем БД.
     """
-    # Получаем базовый URL без указания конкретной БД
-    base_mongodb_url = os.getenv("MONGODB_URL", "mongodb://localhost:27017")
-    # Убеждаемся, что в базовом URL нет пути к БД
-    if "/" in base_mongodb_url.replace("mongodb://", "").replace("mongodb+srv://", ""):
-        # Если в URL уже есть путь (например, mongodb://host:port/some_db),
-        # разбираем его, чтобы получить только хост:порт
-        from urllib.parse import urlparse
+    mongodb_url_env = os.getenv("MONGODB_URL",
+                                "mongodb://root:example@localhost:27017/test_ugc_service_db_integration?authSource=admin")
 
-        parsed = urlparse(base_mongodb_url)
-        # Собираем URL обратно без пути
-        base_mongodb_url = f"{parsed.scheme}://{parsed.netloc}"
+    parsed = urlparse(mongodb_url_env)
 
-    # Формируем полный URL с именем тестовой БД
-    # Правильный способ: указываем имя БД как параметр для AsyncIOMotorClient или Beanie
-    # но передаем базовый URL для подключения
+    base_mongodb_url = urlunparse((
+        parsed.scheme,
+        parsed.netloc,
+        '',
+        parsed.params,
+        parsed.query,
+        parsed.fragment
+    ))
+
+    path_with_db = f"/{test_db_name}".replace("//", "/")
+    full_mongodb_url_with_test_db = urlunparse((
+        parsed.scheme,
+        parsed.netloc,
+        path_with_db.lstrip('/'),
+        parsed.params,
+        parsed.query,
+        parsed.fragment
+    ))
 
     manager = DatabaseManager(
-        mongodb_url=base_mongodb_url,  # Передаем URL без указания конкретной БД в пути
-        database_name=test_db_name,  # Имя тестовой БД передаем отдельно
+        mongodb_url=full_mongodb_url_with_test_db,
+        database_name=test_db_name,
     )
     await manager.connect()
+
     await init_beanie(
         database=manager.get_database(),
         document_models=[Bookmark, Like, Review],
     )
+
     yield manager
+
     await manager.get_database().client.drop_database(test_db_name)
     await manager.disconnect()
 
-
 @pytest_asyncio.fixture(autouse=True)
 async def clean_db(test_db_manager):
+    """Автоматически очищает коллекции перед каждым тестом."""
     await Bookmark.delete_all()
     await Like.delete_all()
     await Review.delete_all()
@@ -73,9 +81,7 @@ async def clean_db(test_db_manager):
 
 @pytest.fixture(scope="session")
 def test_app() -> FastAPI:
-    """
-    Возвращаем наш FastAPI-app для клиента.
-    """
+    """Возвращаем наш FastAPI-app для клиента."""
     return application
 
 
@@ -86,7 +92,6 @@ except ImportError:
     try:
         from httpx._transports.asgi import ASGITransport
     except ImportError:
-        # Если не можем импортировать, используем напрямую с httpx
         ASGITransport = None
 
 
@@ -104,19 +109,16 @@ async def async_client(test_app) -> AsyncClient:
 
 @pytest.fixture
 def sample_user_id():
-    """Генерирует ID тестового пользователя."""
     return uuid4()
 
 
 @pytest.fixture
 def sample_film_id():
-    """Генерирует ID тестового фильма."""
     return uuid4()
 
 
 @pytest.fixture
 def sample_bookmark_data(sample_user_id, sample_film_id):
-    """Создает тестовые данные для закладки."""
     return {
         "user_id": str(sample_user_id),
         "film_id": str(sample_film_id),
@@ -125,7 +127,6 @@ def sample_bookmark_data(sample_user_id, sample_film_id):
 
 @pytest.fixture
 def sample_like_data(sample_user_id, sample_film_id):
-    """Создает тестовые данные для лайка."""
     return {
         "user_id": str(sample_user_id),
         "film_id": str(sample_film_id),
@@ -135,7 +136,6 @@ def sample_like_data(sample_user_id, sample_film_id):
 
 @pytest.fixture
 def sample_review_data(sample_user_id, sample_film_id):
-    """Создает тестовые данные для рецензии."""
     return {
         "user_id": str(sample_user_id),
         "film_id": str(sample_film_id),
@@ -147,7 +147,6 @@ def sample_review_data(sample_user_id, sample_film_id):
 
 @pytest_asyncio.fixture
 async def created_bookmark(sample_bookmark_data):
-    """Создает тестовую закладку в базе данных."""
     bm = Bookmark(
         user_id=UUID(sample_bookmark_data["user_id"]),
         film_id=UUID(sample_bookmark_data["film_id"]),
@@ -158,7 +157,6 @@ async def created_bookmark(sample_bookmark_data):
 
 @pytest_asyncio.fixture
 async def created_like(sample_like_data):
-    """Создает тестовый лайк в базе данных."""
     like = Like(
         user_id=UUID(sample_like_data["user_id"]),
         film_id=UUID(sample_like_data["film_id"]),
@@ -170,7 +168,6 @@ async def created_like(sample_like_data):
 
 @pytest_asyncio.fixture
 async def created_review(sample_review_data):
-    """Создает тестовую рецензию в базе данных."""
     rev = Review(
         user_id=UUID(sample_review_data["user_id"]),
         film_id=UUID(sample_review_data["film_id"]),
