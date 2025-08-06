@@ -18,8 +18,6 @@ class LikeRepository(BaseRepository[Like]):
             )
             if updated_like is not None:
                 return updated_like
-            else:
-                pass
 
         like = Like(**like_data.model_dump())
         await like.insert()
@@ -58,9 +56,9 @@ class LikeRepository(BaseRepository[Like]):
         )
 
     async def get_average_rating(self, film_id: UUID) -> float:
-        pipeline = [
-            {"$match": {"film_id": film_id}},
-            {"$group": {"_id": None, "avg_rating": {"$avg": "$rating"}}},
-        ]
-        result = await Like.aggregate(pipeline).to_list()
-        return result[0]["avg_rating"] if result else 0.0
+        likes: List[Like] = await Like.find(Like.film_id == film_id).to_list()
+        if not likes:
+            return 0.0
+
+        total = sum(l.rating for l in likes)
+        return total / len(likes)

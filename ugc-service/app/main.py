@@ -3,17 +3,18 @@ from contextlib import asynccontextmanager
 import sentry_sdk
 import structlog
 import uvicorn
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from opentelemetry import trace
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
 from app.api.v1.routes import router as api_router
 from app.cache.redis_client import RedisManager
 from app.config import settings
 from app.database import DatabaseManager
 from app.middleware.logging import LoggingMiddleware
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from opentelemetry import trace
-from opentelemetry.exporter.jaeger.thrift import JaegerExporter
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 if settings.SENTRY_DSN:
     sentry_sdk.init(
@@ -24,13 +25,19 @@ if settings.SENTRY_DSN:
 
 try:
     trace.set_tracer_provider(TracerProvider())
-    jaeger_exporter = JaegerExporter(
-        agent_host_name=settings.JAEGER_HOST,
-        agent_port=settings.JAEGER_PORT,
+    tracer_provider = trace.get_tracer_provider()
+
+    otlp_exporter = OTLPSpanExporter(
+        endpoint=f"{settings.JAEGER_HOST}:4317",
     )
-    trace.get_tracer_provider().add_span_processor(BatchSpanProcessor(jaeger_exporter))
+
+    span_processor = BatchSpanProcessor(otlp_exporter)
+    tracer_provider.add_span_processor(span_processor)
+
+    print("Jaeger (OTLP) tracing initialized successfully.")
+
 except Exception as e:
-    print(f"Warning: Could not initialize Jaeger: {e}")
+    print(f"Warning: Could not initialize Jaeger (OTLP) tracing: {e}")
 
 structlog.configure(
     processors=[
