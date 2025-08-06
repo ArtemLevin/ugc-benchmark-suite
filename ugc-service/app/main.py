@@ -3,18 +3,17 @@ from contextlib import asynccontextmanager
 import sentry_sdk
 import structlog
 import uvicorn
+from app.api.v1.routes import router as api_router
+from app.cache.redis_client import RedisManager
+from app.config import settings
+from app.database import DatabaseManager
+from app.middleware.logging import LoggingMiddleware
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-
-from app.api.v1.routes import router as api_router
-from app.cache.redis_client import RedisManager
-from app.config import settings
-from app.database import DatabaseManager
-from app.middleware.logging import LoggingMiddleware
 
 if settings.SENTRY_DSN:
     sentry_sdk.init(

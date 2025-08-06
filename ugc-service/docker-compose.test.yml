@@ -1,35 +1,60 @@
 services:
-  mongo:
+  mongodb:
     image: mongo:6.0
-    container_name: mongo
-    ports:
-      - "27018:27018"
-    healthcheck:
-      test: ["CMD", "mongo", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
 
   redis:
-    image: redis:7-alpine
-    container_name: redis
-    ports:
-      - "6379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+    image: redis:7.0
+    volumes:
+      - redis_data:/data
 
-  test:
+  jaeger:
+    image: jaegertracing/all-in-one:1.50
+    ports:
+      - "16686:16686" # Jaeger UI
+      - "4317:4317" # gRPC
+      - "4318:4318" # HTTP
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+
+
+  ugc_app:
     build:
       context: .
-      dockerfile: Dockerfile.test
-    depends_on:
-      mongo:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
     environment:
-      MONGODB_URL: "mongodb://mongo:27018/test_ugc_service"
-      REDIS_URL:    "redis://redis:6379/1"
+      MONGODB_URL: mongodb://root:example@mongodb:27017/
+      REDIS_URL: redis://redis:6379/1
+      JAEGER_HOST: jaeger
+    depends_on:
+      - mongodb
+      - redis
+      - jaeger
+
+
+  ugc_tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      MONGODB_URL: mongodb://localhost:27017/test_ugc_service
+      REDIS_URL: redis://redis:6379/2
+      JAEGER_HOST: jaeger
+
+    command: ["pytest", "-v"]
+    depends_on:
+      - mongodb
+      - redis
+    volumes:
+      - ./tests:/app/tests
+      - ./app:/app/app
+
+volumes:
+  mongodb_data:
+  redis_data:
