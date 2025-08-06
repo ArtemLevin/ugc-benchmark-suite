@@ -9,7 +9,7 @@ from ugc_benchmark_core.logger import setup_logger
 setup_logger("ugc_benchmark", level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-results_dir = "benchmark_results"
+results_dir = "../../benchmark_results"
 os.makedirs(results_dir, exist_ok=True)
 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 results_file_path = os.path.join(results_dir, f"benchmark_results_{timestamp}.txt")
@@ -21,6 +21,8 @@ async def main():
 
     config = MongoRedisBenchmarkConfig()
     runner = MongoRedisBenchmarkRunner(config)
+
+    runner.results_file_path = results_file_path
 
     try:
         await runner.run()
