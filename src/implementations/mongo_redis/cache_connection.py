@@ -1,6 +1,8 @@
 import logging
+
 import redis.asyncio as redis
-from ugc_benchmark_core.cache import AbstractCacheConnection
+
+from src.ugc_benchmark_core import AbstractCacheConnection
 
 logger = logging.getLogger(__name__)
 
@@ -13,8 +15,12 @@ class RedisCacheConnection(AbstractCacheConnection):
         self.client: redis.Redis | None = None
 
     async def connect(self):
-        logger.info(f"Подключение к Redis по адресу {self.host}:{self.port}, DB {self.db}")
-        self.client = redis.Redis(host=self.host, port=self.port, db=self.db, decode_responses=True)
+        logger.info(
+            f"Подключение к Redis по адресу {self.host}:{self.port}, DB {self.db}"
+        )
+        self.client = redis.Redis(
+            host=self.host, port=self.port, db=self.db, decode_responses=True
+        )
         await self.client.ping()
         logger.info("Подключение к Redis установлено.")
 

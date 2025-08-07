@@ -2,10 +2,12 @@ import json
 import logging
 import uuid
 from typing import Dict, Set
+
 import redis.asyncio as redis
-from ugc_benchmark_core.entities import CachedUserBookmarks, CachedUserLikes, MovieStats
+
 from implementations.mongo_redis.cache_connection import RedisCacheConnection
-from ugc_benchmark_core.cache import AbstractCacheRepository
+from src.ugc_benchmark_core import AbstractCacheRepository
+from src.ugc_benchmark_core.entities import CachedUserBookmarks, CachedUserLikes, MovieStats
 
 logger = logging.getLogger(__name__)
 
@@ -72,10 +74,15 @@ class RedisCacheRepository(AbstractCacheRepository):
                 likes = {k: int(v) for k, v in likes_dict.items()}
                 return CachedUserLikes(user_id=user_id, likes=likes)
             except (ValueError, TypeError) as e:
-                logger.warning(f"Ошибка преобразования лайков из кэша для пользователя {user_id}: {e}")
+                logger.warning(
+                    f"Ошибка преобразования лайков "
+                    f"из кэша для пользователя {user_id}: {e}"
+                )
         return None
 
-    async def get_user_bookmarks(self, user_id: uuid.UUID) -> CachedUserBookmarks | None:
+    async def get_user_bookmarks(
+        self, user_id: uuid.UUID
+    ) -> CachedUserBookmarks | None:
         if not self.client:
             logger.warning("Redis client не инициализирован")
             return None
@@ -100,12 +107,18 @@ class RedisCacheRepository(AbstractCacheRepository):
                     total_likes=stats_dict.get("total_likes", 0),
                     total_dislikes=stats_dict.get("total_dislikes", 0),
                     avg_rating=stats_dict.get("avg_rating"),
-                    total_reviews=stats_dict.get("total_reviews", 0)
+                    total_reviews=stats_dict.get("total_reviews", 0),
                 )
             except json.JSONDecodeError:
-                logger.warning(f"Ошибка десериализации кэшированной статистики для фильма {movie_id}")
+                logger.warning(
+                    f"Ошибка десериализации кэшированной "
+                    f"статистики для фильма {movie_id}"
+                )
             except (TypeError, KeyError) as e:
-                logger.warning(f"Ошибка обработки кэшированной статистики для фильма {movie_id}: {e}")
+                logger.warning(
+                    f"Ошибка обработки кэшированной "
+                    f"статистики для фильма {movie_id}: {e}"
+                )
         return None
 
     async def update_user_like(self, user_id: uuid.UUID, movie_id: str, rating: int):
@@ -115,7 +128,9 @@ class RedisCacheRepository(AbstractCacheRepository):
 
         key = self._get_user_likes_key(user_id)
         await self.client.hset(key, movie_id, rating)
-        logger.debug(f"Обновлен лайк в кэше: user {user_id}, movie {movie_id}, rating {rating}")
+        logger.debug(
+            f"Обновлен лайк в кэше: user {user_id}, movie {movie_id}, rating {rating}"
+        )
 
     async def invalidate_movie_stats(self, movie_id: uuid.UUID):
         if not self.client:

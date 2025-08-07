@@ -2,7 +2,8 @@ import asyncio
 import logging
 import os
 from datetime import datetime
-from ugc_benchmark_core.logger import setup_logger
+
+from src.ugc_benchmark_core import setup_logger
 
 setup_logger("ugc_benchmark", level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -27,7 +28,10 @@ async def main():
     runner = MongoRedisBenchmarkRunner(config)
     runner.results_file_path = results_file_path
 
-    logger.info(f"Runner создан. Runner.results_file_path установлен в: '{runner.results_file_path}'")
+    logger.info(
+        f"Runner создан. "
+        f"Runner.results_file_path установлен в: '{runner.results_file_path}'"
+    )
 
     try:
         await runner.run()
