@@ -3,10 +3,11 @@ from contextlib import asynccontextmanager
 from typing import List
 from uuid import UUID
 
+from fastapi import APIRouter, Depends, HTTPException, status
+
 from app.dependencies import get_like_service
 from app.schemas.like import LikeCreate, LikeResponse, LikeUpdate
 from app.services.like import LikeService
-from fastapi import APIRouter, Depends, HTTPException, status
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -99,20 +100,22 @@ async def get_film_likes(
 
 @router.get("/rating/{film_id}", response_model=float)
 async def get_average_rating(
-    film_id: UUID, service: LikeService = Depends(get_like_service)
+    film_id: UUID, service: LikeService = Depends(get_like_service)  # noqa: B008
 ):
     """
     Получает средний рейтинг фильма.
     """
     request_id = "req-123"
     logger.info(
-        f"[{request_id}] Starting API operation: get_average_rating for film_id={film_id}"
+        f"[{request_id}] Starting API operation: "
+        f"get_average_rating for film_id={film_id}"
     )
 
     try:
         avg_rating = await service.get_average_rating(film_id)
         logger.info(
-            f"[{request_id}] Completed get_average_rating successfully. Result: {avg_rating}"
+            f"[{request_id}] Completed get_average_rating successfully. "
+            f"Result: {avg_rating}"
         )
         return avg_rating
 
@@ -123,4 +126,4 @@ async def get_average_rating(
         )
         raise HTTPException(
             status_code=500, detail="Internal server error during rating calculation"
-        )
+        ) from e

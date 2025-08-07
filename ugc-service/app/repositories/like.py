@@ -60,5 +60,5 @@ class LikeRepository(BaseRepository[Like]):
         if not likes:
             return 0.0
 
-        total = sum(l.rating for l in likes)
+        total = sum(like.rating for like in likes)
         return total / len(likes)

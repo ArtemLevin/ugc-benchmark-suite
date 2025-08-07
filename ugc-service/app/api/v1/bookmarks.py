@@ -2,10 +2,11 @@ from contextlib import asynccontextmanager
 from typing import List
 from uuid import UUID
 
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+
 from app.dependencies import get_bookmark_service
 from app.schemas.bookmark import BookmarkCreate, BookmarkResponse
 from app.services.bookmark import BookmarkService
-from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 router = APIRouter()
 

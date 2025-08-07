@@ -1,8 +1,8 @@
+import json
 import logging
 import os
-import json
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
 
 class JsonFormatter(logging.Formatter):

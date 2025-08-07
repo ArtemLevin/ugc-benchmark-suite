@@ -102,7 +102,7 @@ class TestUserJourney:
 
 
 @pytest.mark.parametrize(
-    "user_actions, expected",  # expected не используется в текущей логике, можно удалить
+    "user_actions, expected",
     [
         # первый пользователь только лайк
         ({"bookmark": False, "rating": 6, "review": False}, True),

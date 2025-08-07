@@ -1,10 +1,11 @@
+from fastapi import Depends
+
 from app.repositories.bookmark import BookmarkRepository
 from app.repositories.like import LikeRepository
 from app.repositories.review import ReviewRepository
 from app.services.bookmark import BookmarkService
 from app.services.like import LikeService
 from app.services.review import ReviewService
-from fastapi import Depends
 
 
 # Репозитории

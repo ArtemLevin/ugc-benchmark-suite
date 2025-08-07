@@ -68,7 +68,8 @@ class LikeService:
                 return result
         except Exception as e:
             logger.error(
-                f"[SERVICE] Error in get_average_rating for film_id {film_id}: {type(e).__name__}: {e}",
+                f"[SERVICE] Error in get_average_rating "
+                f"for film_id {film_id}: {type(e).__name__}: {e}",
                 exc_info=True,
             )
             raise

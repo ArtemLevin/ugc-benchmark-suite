@@ -1,10 +1,11 @@
 from typing import List
 from uuid import UUID
 
+from fastapi import APIRouter, Depends, HTTPException, status
+
 from app.dependencies import get_review_service
 from app.schemas.review import ReviewCreate, ReviewResponse, ReviewUpdate
 from app.services.review import ReviewService
-from fastapi import APIRouter, Depends, HTTPException, status
 
 router = APIRouter()
 

@@ -1,19 +1,22 @@
 import os
+from urllib.parse import urlparse, urlunparse
 from uuid import UUID, uuid4
+
 import pytest
 import pytest_asyncio
+from beanie import init_beanie
+from fastapi import FastAPI
+from httpx import AsyncClient
+
 from app.database import DatabaseManager
 from app.main import app as application
 from app.models.bookmark import Bookmark
 from app.models.like import Like
 from app.models.review import Review
-from beanie import init_beanie
-from fastapi import FastAPI
-from httpx import AsyncClient
-from urllib.parse import urlparse, urlunparse
 
 os.environ["MONGODB_URL"] = os.getenv(
-    "MONGODB_URL", "mongodb://root:example@localhost:27017/test_ugc_service_db_integration?authSource=admin"
+    "MONGODB_URL",
+    "mongodb://root:example@localhost:27017/test_ugc_service_db_integration?authSource=admin",
 )
 os.environ["REDIS_URL"] = os.getenv("REDIS_URL", "redis://localhost:6379/2")
 
@@ -30,29 +33,24 @@ async def test_db_manager(test_db_name):
     Поднимаем реальное соединение к Mongo, инициализируем Beanie
     с нужными моделями. После всех тестов — дропаем БД.
     """
-    mongodb_url_env = os.getenv("MONGODB_URL",
-                                "mongodb://root:example@localhost:27017/test_ugc_service_db_integration?authSource=admin")
+    mongodb_url_env = os.getenv(
+        "MONGODB_URL",
+        "mongodb://root:example@localhost:27017/test_ugc_service_db_integration?authSource=admin",
+    )
 
     parsed = urlparse(mongodb_url_env)
 
-    base_mongodb_url = urlunparse((
-        parsed.scheme,
-        parsed.netloc,
-        '',
-        parsed.params,
-        parsed.query,
-        parsed.fragment
-    ))
-
     path_with_db = f"/{test_db_name}".replace("//", "/")
-    full_mongodb_url_with_test_db = urlunparse((
-        parsed.scheme,
-        parsed.netloc,
-        path_with_db.lstrip('/'),
-        parsed.params,
-        parsed.query,
-        parsed.fragment
-    ))
+    full_mongodb_url_with_test_db = urlunparse(
+        (
+            parsed.scheme,
+            parsed.netloc,
+            path_with_db.lstrip("/"),
+            parsed.params,
+            parsed.query,
+            parsed.fragment,
+        )
+    )
 
     manager = DatabaseManager(
         mongodb_url=full_mongodb_url_with_test_db,
@@ -69,6 +67,7 @@ async def test_db_manager(test_db_name):
 
     await manager.get_database().client.drop_database(test_db_name)
     await manager.disconnect()
+
 
 @pytest_asyncio.fixture(autouse=True)
 async def clean_db(test_db_manager):

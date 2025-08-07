@@ -75,11 +75,11 @@ class TestBookmarksAPI:
         uid, fid = str(created_bookmark.user_id), str(created_bookmark.film_id)
         resp = await async_client.get(f"/api/v1/bookmarks/check/{uid}/{fid}")
         assert resp.status_code == 200
-        assert resp.json() == True
+        assert resp.json()
 
     async def test_check_bookmark_not_exists(self, async_client):
         """Тест проверки несуществующей закладки."""
         uid, fid = str(uuid.uuid4()), str(uuid.uuid4())
         resp = await async_client.get(f"/api/v1/bookmarks/check/{uid}/{fid}")
         assert resp.status_code == 200
-        assert resp.json() == False
+        assert not resp.json()
