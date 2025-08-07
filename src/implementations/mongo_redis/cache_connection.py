@@ -2,7 +2,7 @@ import logging
 
 import redis.asyncio as redis
 
-from src.ugc_benchmark_core import AbstractCacheConnection
+from src.ugc_benchmark_core.cache import AbstractCacheConnection
 
 logger = logging.getLogger(__name__)
 

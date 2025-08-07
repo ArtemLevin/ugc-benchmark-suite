@@ -5,8 +5,8 @@ from typing import Dict, Set
 
 import redis.asyncio as redis
 
-from implementations.mongo_redis.cache_connection import RedisCacheConnection
-from src.ugc_benchmark_core import AbstractCacheRepository
+from src.implementations.mongo_redis.cache_connection import RedisCacheConnection
+from src.ugc_benchmark_core.cache import AbstractCacheRepository
 from src.ugc_benchmark_core.entities import CachedUserBookmarks, CachedUserLikes, MovieStats
 
 logger = logging.getLogger(__name__)

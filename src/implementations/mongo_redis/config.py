@@ -1,4 +1,4 @@
-from src.ugc_benchmark_core import AbstractBenchmarkConfig
+from src.ugc_benchmark_core.config import AbstractBenchmarkConfig
 
 
 class MongoRedisBenchmarkConfig(AbstractBenchmarkConfig):

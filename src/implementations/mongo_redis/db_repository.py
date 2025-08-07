@@ -5,8 +5,8 @@ from typing import List
 from bson import Binary
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
-from implementations.mongo_redis.db_connection import MongoDbConnection
-from src.ugc_benchmark_core import AbstractDatabaseRepository
+from src.implementations.mongo_redis.db_connection import MongoDbConnection
+from src.ugc_benchmark_core.database import AbstractDatabaseRepository
 from src.ugc_benchmark_core.entities import (
     Bookmark,
     Like,

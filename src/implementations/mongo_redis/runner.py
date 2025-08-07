@@ -8,12 +8,12 @@ from typing import Any, Dict, List
 
 from bson import Binary
 
-from implementations.mongo_redis.cache_connection import RedisCacheConnection
-from implementations.mongo_redis.cache_repository import RedisCacheRepository
-from implementations.mongo_redis.config import MongoRedisBenchmarkConfig
-from implementations.mongo_redis.data_generator import MongoRedisDataGenerator
-from implementations.mongo_redis.db_connection import MongoDbConnection
-from implementations.mongo_redis.db_repository import MongoDbRepository
+from src.implementations.mongo_redis.cache_connection import RedisCacheConnection
+from src.implementations.mongo_redis.cache_repository import RedisCacheRepository
+from src.implementations.mongo_redis.config import MongoRedisBenchmarkConfig
+from src.implementations.mongo_redis.data_generator import MongoRedisDataGenerator
+from src.implementations.mongo_redis.db_connection import MongoDbConnection
+from src.implementations.mongo_redis.db_repository import MongoDbRepository
 from src.ugc_benchmark_core.benchmark_runner import AbstractBenchmarkRunner
 from src.ugc_benchmark_core.entities import Bookmark, Like, ReviewLike
 

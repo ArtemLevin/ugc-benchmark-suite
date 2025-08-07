@@ -2,7 +2,7 @@ import logging
 
 from motor.motor_asyncio import AsyncIOMotorClient
 
-from src.ugc_benchmark_core import AbstractDatabaseConnection
+from src.ugc_benchmark_core.database import AbstractDatabaseConnection
 
 logger = logging.getLogger(__name__)
 

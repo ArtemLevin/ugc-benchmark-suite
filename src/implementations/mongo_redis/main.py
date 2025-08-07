@@ -3,7 +3,7 @@ import logging
 import os
 from datetime import datetime
 
-from src.ugc_benchmark_core import setup_logger
+from src.ugc_benchmark_core.logger import setup_logger
 
 setup_logger("ugc_benchmark", level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -21,8 +21,8 @@ async def main():
     logger.info(f"Абсолютный путь к файлу: {os.path.abspath(results_file_path)}")
     logger.info(f"Текущая рабочая директория: {os.getcwd()}")
 
-    from implementations.mongo_redis.config import MongoRedisBenchmarkConfig
-    from implementations.mongo_redis.runner import MongoRedisBenchmarkRunner
+    from src.implementations.mongo_redis.config import MongoRedisBenchmarkConfig
+    from src.implementations.mongo_redis.runner import MongoRedisBenchmarkRunner
 
     config = MongoRedisBenchmarkConfig()
     runner = MongoRedisBenchmarkRunner(config)
