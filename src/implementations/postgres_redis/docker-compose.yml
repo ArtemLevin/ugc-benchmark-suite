@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:13
+    container_name: ugc-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: benchmark_user
+      POSTGRES_PASSWORD: benchmark_password
+      POSTGRES_DB: benchmark_db
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.2
+    container_name: ugc-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+

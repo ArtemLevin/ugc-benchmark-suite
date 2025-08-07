@@ -1,48 +1,43 @@
-
 import asyncio
 import logging
-from src.ugc_benchmark_core.benchmark_runner import AbstractBenchmarkRunner
-from config import PostgresRedisBenchmarkConfig
-from db_connection import PostgresConnection
-from db_repository import PostgresRepository
-from cache_connection import RedisConnection
-from cache_repository import RedisRepository
-from data_generator import PostgresRedisDataGenerator
+import os
+from datetime import datetime
 
-from logger import setup_logger
 
-setup_logger()
+from src.ugc_benchmark_core.logger import setup_logger
+from src.implementations.postgres_redis.config import PostgresRedisBenchmarkConfig
+from src.implementations.postgres_redis.runner import PostgresRedisBenchmarkRunner
 
+setup_logger("ugc_benchmark", level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-
-class ConcreteBenchmarkRunner(AbstractBenchmarkRunner):
-    def __init__(self, config: PostgresRedisBenchmarkConfig):
-        super().__init__(config)
-
-    async def _setup_dependencies(self):
-        self.db_connection = PostgresConnection(self.config)
-        await self.db_connection.connect()
-
-        self.db_repo = PostgresRepository(self.db_connection)
-
-        self.cache_connection = RedisConnection(self.config)
-        await self.cache_connection.connect()
-
-        self.cache_repo = RedisRepository(self.cache_connection)
-
-        self.data_generator = PostgresRedisDataGenerator(self.config, self.db_repo)
-
-    async def _teardown(self):
-        await self.db_connection.close()
-        await self.cache_connection.close()
-
+script_dir = os.path.dirname(os.path.abspath(__file__))
+results_dir = os.path.join(script_dir, "benchmark_results")
+os.makedirs(results_dir, exist_ok=True)
+timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+results_file_path = os.path.join(results_dir, f"benchmark_results_{timestamp}.txt")
 
 async def main():
-    config = PostgresRedisBenchmarkConfig()
-    runner = ConcreteBenchmarkRunner(config)
-    await runner.run()
+    logger.info("=== ИНИЦИАЛИЗАЦИЯ БЕНЧМАРКА POSTGRESQL + REDIS ===")
+    logger.info(f"Результаты будут сохранены в: {results_file_path}")
+    logger.info(f"Абсолютный путь к файлу: {os.path.abspath(results_file_path)}")
+    logger.info(f"Текущая рабочая директория: {os.getcwd()}")
 
+
+    config = PostgresRedisBenchmarkConfig()
+    runner = PostgresRedisBenchmarkRunner(config)
+    runner.results_file_path = results_file_path
+
+    logger.info(
+        f"Runner создан. "
+        f"Runner.results_file_path установлен в: '{runner.results_file_path}'"
+    )
+
+    try:
+        await runner.run()
+        logger.info("=== БЕНЧМАРК ЗАВЕРШЕН УСПЕШНО ===")
+    except Exception as e:
+        logger.error(f"Ошибка во время выполнения бенчмарка: {e}", exc_info=True)
 
 if __name__ == "__main__":
     asyncio.run(main())

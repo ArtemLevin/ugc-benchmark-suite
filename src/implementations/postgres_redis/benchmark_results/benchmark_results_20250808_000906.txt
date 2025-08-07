@@ -1,0 +1,9 @@
+=== РЕЗУЛЬТАТЫ БЕНЧМАРКА ===
+--- Сводная статистика ---
+config: {'num_users': 1000, 'num_movies': 500, 'likes_per_user': 50, 'bookmarks_per_user': 20, 'reviews_per_user': 5, 'num_iterations_per_test': 10, 'cache_warmup_enabled': True, 'run_static_read_tests': True, 'run_realtime_tests': True, 'force_regenerate': False}
+run_timestamp: 2025-08-08T00:09:06.680092
+
+--- Тесты статического чтения ---
+Нет данных
+--- Тесты реального времени ---
+Нет данных
