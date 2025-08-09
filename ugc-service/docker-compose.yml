@@ -144,8 +144,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    container_name: ugc_tests
     environment:
-      MONGODB_URL: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/${TEST_MONGODB_DB_NAME}
+      MONGODB_URL: mongodb://root:example@mongodb:27017/test_ugc_service_db_integration?authSource=admin
       REDIS_URL: redis://redis:6379/2
       JAEGER_HOST: jaeger
     command: ["tail", "-f", "/dev/null"]

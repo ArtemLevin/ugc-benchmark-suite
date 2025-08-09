@@ -89,3 +89,20 @@ docker compose up -d
 python main.py
 
 ```
+
+---
+
+# UGC service
+
+### ▶️ Как запустить
+
+**Директория:** 
+src/ugc-service
+
+```bash
+
+mv .env.test .env
+docker compose up -d
+pytest -v
+
+```

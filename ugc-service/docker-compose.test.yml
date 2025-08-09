@@ -24,7 +24,7 @@ services:
   ugc_app:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.test
     environment:
       MONGODB_URL: mongodb://root:example@mongodb:27017/ugc_service?authSource=admin
       REDIS_URL: redis://redis:6379/1

@@ -6,11 +6,11 @@ class Settings(BaseSettings):
     DEBUG: bool = False
 
     # MongoDB
-    MONGODB_URL: str = "mongodb://localhost:27017/ugc_service"
+    MONGODB_URL: str
     MONGODB_DATABASE: str = "ugc_service"
 
     # Redis
-    REDIS_URL: str = "redis://localhost:6379/1"
+    REDIS_URL: str
 
     # Jaeger
     JAEGER_HOST: str = "localhost"
@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     PORT: int = 8000
 
     model_config = SettingsConfigDict(
-        env_file=".env.test", env_file_encoding="utf-8", extra="ignore"
+        env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
 
 
