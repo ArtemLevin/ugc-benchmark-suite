@@ -1,0 +1,9 @@
+num_users: 500_000
+num_movies: 500_000
+likes_per_user: 25
+bookmarks_per_user: 25
+reviews_per_user: 25
+num_iterations_per_test: 5
+cache_warmup_enabled: true
+run_static_read_tests: true
+run_realtime_tests: true
