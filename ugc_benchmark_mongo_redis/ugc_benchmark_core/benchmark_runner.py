@@ -12,7 +12,7 @@ from .benchmark_cases import (
     benchmark_user_likes_list,
     benchmark_movie_stats,
     benchmark_user_bookmarks_list,
-    benchmark_realtime_like_add_and_read
+    benchmark_realtime_like_add_and_read,
 )
 
 logger = logging.getLogger(__name__)
@@ -69,8 +69,13 @@ class AbstractBenchmarkRunner(ABC):
 
     async def _generate_data_if_needed(self):
         """Генерация данных, если БД пуста или по требованию."""
-        # Здесь можно добавить логику проверки, есть ли данные
-        # Пока что просто запускаем генератор
+        has_users = await self.db_repo.has_any_users()
+        has_movies = await self.db_repo.has_any_movies()
+
+        if has_users and has_movies:
+            logger.info("Данные уже есть — генерация не требуется.")
+            return
+        
         logger.info("Генерация тестовых данных...")
         await self.data_generator.generate()
         logger.info("Генерация данных завершена.")

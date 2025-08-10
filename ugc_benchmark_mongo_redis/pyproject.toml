@@ -1,0 +1,23 @@
+[project]
+name = "ugc-benchmark-mongo-redis"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+
+dependencies = [
+    "dotenv>=0.9.9",
+    "faker>=37.5.3",
+    "motor>=3.7.1",
+    "pydantic>=2.11.7",
+    "pyyaml>=6.0.2",
+    "redis>=6.2.0",
+    "tqdm>=4.67.1",
+]
+
+[tool.hatch.build]
+targets.wheel.packages = ["ugc_benchmark_core"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
