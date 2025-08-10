@@ -2,6 +2,8 @@ volumes:
   mongodb_data:
   sentry_postgres_data:
   redis_data:
+  elasticsearch_data:
+    driver: local
 
 networks:
   ugc_network:
@@ -44,6 +46,70 @@ services:
     networks:
       - ugc_network
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.3
+    container_name: ugc_elasticsearch
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - xpack.security.enabled=false
+      - cluster.name=ugc-cluster
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - ugc_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.3
+    container_name: ugc_kibana
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=["http://elasticsearch:9200"]
+    networks:
+      - ugc_network
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.11.3
+    container_name: ugc_logstash
+    volumes:
+      - ./elk/logstash/pipeline:/usr/share/logstash/pipeline:ro
+    environment:
+      - LOGSTASH_HOSTS=logstash:5044
+      - ES_HOST=http://elasticsearch:9200
+    ports:
+      - "5044:5044"
+    depends_on:
+      - elasticsearch
+    networks:
+      - ugc_network
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.11.3
+    container_name: ugc_filebeat
+    user: root
+    volumes:
+      - ./elk/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./logs:/app/logs:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    environment:
+      - LOGSTASH_HOSTS=logstash:5044
+    depends_on:
+      - logstash
+    command: ["filebeat", "-e", "-strict.perms=false"]
+    networks:
+      - ugc_network
+
   ugc-api:
     build:
       context: .
@@ -60,6 +126,9 @@ services:
       - mongodb
       - redis
       - jaeger
+      - logstash
+    volumes:
+      - ./logs:/app/logs
     networks:
       - ugc_network
 
@@ -99,15 +168,15 @@ services:
     ports:
       - "9000:9000"
     environment:
-      SENTRY_SECRET_KEY:       ${SENTRY_SECRET_KEY}
-      SENTRY_DB_USER:          ${SENTRY_DB_USER}
-      SENTRY_DB_PASSWORD:      ${SENTRY_DB_PASSWORD}
-      SENTRY_DB_NAME:          ${SENTRY_DB_NAME}
-      SENTRY_POSTGRES_HOST:    db-sentry
-      SENTRY_POSTGRES_PORT:    ${SENTRY_POSTGRES_PORT}
-      SENTRY_REDIS_HOST:       redis-sentry
-      SENTRY_REDIS_PORT:       ${SENTRY_REDIS_PORT}
-      SENTRY_REDIS_DB:         ${SENTRY_REDIS_DB}
+      SENTRY_SECRET_KEY: ${SENTRY_SECRET_KEY}
+      SENTRY_DB_USER: ${SENTRY_DB_USER}
+      SENTRY_DB_PASSWORD: ${SENTRY_DB_PASSWORD}
+      SENTRY_DB_NAME: ${SENTRY_DB_NAME}
+      SENTRY_POSTGRES_HOST: db-sentry
+      SENTRY_POSTGRES_PORT: ${SENTRY_POSTGRES_PORT}
+      SENTRY_REDIS_HOST: redis-sentry
+      SENTRY_REDIS_PORT: ${SENTRY_REDIS_PORT}
+      SENTRY_REDIS_DB: ${SENTRY_REDIS_DB}
     command: >
       sh -c "
         sentry upgrade --noinput &&
