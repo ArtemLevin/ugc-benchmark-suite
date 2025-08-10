@@ -15,14 +15,11 @@ processors:
   - add_docker_metadata: ~
   - add_kubernetes_metadata: ~
 
-
 logging.level: info
 logging.to_files: false
 logging.to_stderr: true
 logging.json: true
 
-
 path.data: /usr/share/filebeat/data
-
 path.config: /usr/share/filebeat
 path.home: /usr/share/filebeat
