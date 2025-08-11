@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from typing import List
+from typing import Any, Dict, List
 from uuid import UUID
 
 from app.repositories.bookmark import BookmarkRepository
@@ -10,10 +10,34 @@ class BookmarkService:
     def __init__(self, repository: BookmarkRepository):
         self.repository = repository
 
-    async def create_bookmark(self, bookmark_data: BookmarkCreate) -> BookmarkResponse:
+    async def create_bookmark_with_status(
+        self, bookmark_data: BookmarkCreate
+    ) -> Dict[str, Any]:
+        """
+        Создаёт закладку и возвращает:
+        {
+            "bookmark": {...},
+            "created": True/False
+        }
+        """
         async with self._get_operation_context() as _:
-            bookmark = await self.repository.create(bookmark_data)
-            return BookmarkResponse.model_validate(bookmark)
+            existing = await self.repository.get_by_user_and_film(
+                bookmark_data.user_id, bookmark_data.film_id
+            )
+            if existing:
+                return {
+                    "bookmark": BookmarkResponse.model_validate(existing).model_dump(),
+                    "created": False,
+                }
+            new_bookmark = await self.repository.create(bookmark_data)
+            return {
+                "bookmark": BookmarkResponse.model_validate(new_bookmark).model_dump(),
+                "created": True,
+            }
+
+    async def create_bookmark(self, bookmark_data: BookmarkCreate) -> BookmarkResponse:
+        result = await self.create_bookmark_with_status(bookmark_data)
+        return BookmarkResponse.model_validate(result["bookmark"])
 
     async def get_bookmark(self, bookmark_id: UUID) -> BookmarkResponse | None:
         async with self._get_operation_context() as _:
@@ -41,8 +65,6 @@ class BookmarkService:
     @asynccontextmanager
     async def _get_operation_context(self):
         try:
-            # добавить логику начала транзакции, логирования и т.д.
             yield self
         except Exception as e:
-            # добавить логику отката и обработки ошибок
             raise e

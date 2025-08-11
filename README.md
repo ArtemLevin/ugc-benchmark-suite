@@ -89,9 +89,7 @@ docker compose up -d
 python main.py
 
 ```
-
 ---
-
 # UGC service
 
 ### ▶️ Как запустить

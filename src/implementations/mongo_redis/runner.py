@@ -109,7 +109,7 @@ class MongoRedisBenchmarkRunner(AbstractBenchmarkRunner):
                 f"[DIAGNOSTIC] self.results_file_path "
                 f"не является строкой: {self.results_file_path}"
             )
-            logger.info("--- КОНЕЦ " "save_results_to_file (ранний выход) ---")
+            logger.info("--- КОНЕЦ save_results_to_file (ранний выход) ---")
             return
         if not self.results_file_path.strip():
             logger.warning(
@@ -261,7 +261,7 @@ class MongoRedisBenchmarkRunner(AbstractBenchmarkRunner):
                 exc_info=True,
             )
         finally:
-            logger.info("" "--- КОНЕЦ save_results_to_file ---")
+            logger.info("--- КОНЕЦ save_results_to_file ---")
 
     async def run_static_read_tests(self):  # noqa: C901
         logger.info("Запуск тестов статического чтения...")
@@ -282,8 +282,7 @@ class MongoRedisBenchmarkRunner(AbstractBenchmarkRunner):
                     times.append((end_time - start_time).total_seconds() * 1000)
                 self.test_results["static_read_tests"].append(
                     {
-                        "test_name": "Получение лайков "
-                        "пользователя (с прогревом кэша)",
+                        "test_name": "Получение лайков пользователя (с прогревом кэша)",
                         "avg_time_ms": sum(times) / len(times) if times else 0,
                         "min_time_ms": min(times) if times else 0,
                         "max_time_ms": max(times) if times else 0,

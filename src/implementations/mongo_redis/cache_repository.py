@@ -7,7 +7,11 @@ import redis.asyncio as redis
 
 from src.implementations.mongo_redis.cache_connection import RedisCacheConnection
 from src.ugc_benchmark_core.cache import AbstractCacheRepository
-from src.ugc_benchmark_core.entities import CachedUserBookmarks, CachedUserLikes, MovieStats
+from src.ugc_benchmark_core.entities import (
+    CachedUserBookmarks,
+    CachedUserLikes,
+    MovieStats,
+)
 
 logger = logging.getLogger(__name__)
 

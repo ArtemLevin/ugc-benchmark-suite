@@ -1,6 +1,7 @@
 import asyncio
-from runner import BenchmarkRunner
+
 from config import config
+from runner import BenchmarkRunner
 
 
 async def main():

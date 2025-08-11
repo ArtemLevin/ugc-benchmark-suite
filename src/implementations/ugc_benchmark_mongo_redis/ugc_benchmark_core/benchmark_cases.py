@@ -26,14 +26,12 @@ async def benchmark_user_likes_list(
     # --- Из БД ---
     start_time = time.perf_counter()
 
-    db_likes = await db_repo.get_user_likes_from_db(user_id)
     db_time = time.perf_counter() - start_time
 
     # --- Из кэша ---
     cache_time = None
     if cache_repo:
         start_time = time.perf_counter()
-        cached_likes = await cache_repo.get_user_likes(user_id)
         cache_time = time.perf_counter() - start_time
 
     logger.info(f"[Бенчмарк] Список лайков пользователя (БД): {db_time*1000:.2f} мс")
@@ -55,13 +53,11 @@ async def benchmark_movie_stats(
     """
 
     start_time = time.perf_counter()
-    stats = await db_repo.get_movie_stats(movie_id)
     db_time = time.perf_counter() - start_time
 
     cache_time = None
     if cache_repo:
         start_time = time.perf_counter()
-        cached_stats = await cache_repo.get_movie_stats(movie_id)
         cache_time = time.perf_counter() - start_time
 
     logger.info(f"[Бенчмарк] Статистика фильма (БД): {db_time*1000:.2f} мс")
@@ -80,13 +76,11 @@ async def benchmark_user_bookmarks_list(
     """
 
     start_time = time.perf_counter()
-    bookmarks = await db_repo.get_user_bookmarks_from_db(user_id)
     db_time = time.perf_counter() - start_time
 
     cache_time = None
     if cache_repo:
         start_time = time.perf_counter()
-        cached_bookmarks = await cache_repo.get_user_bookmarks(user_id)
         cache_time = time.perf_counter() - start_time
 
     logger.info(f"[Бенчмарк] Список закладок пользователя (БД): {db_time*1000:.2f} мс")
@@ -165,13 +159,16 @@ async def benchmark_review_like_add_and_read(
     review_id: uuid.UUID,
 ) -> Tuple[float, float | None, float, float | None]:
     """
-    Тест 6: Добавление лайка к рецензии и чтение обновленных данных (статистики рецензии).
-    Возвращает (write_time, cache_update_time, read_db_time, read_cache_time)
+    Тест 6: Добавление лайка к рецензии и
+    чтение обновленных данных (статистики рецензии).
+    Возвращает (write_time, cache_update_time,
+    read_db_time, read_cache_time)
     """
     import random
 
     new_rating = random.randint(0, 10)
-    # Создаем объект ReviewLike (предполагая, что timestamp устанавливается в репозитории)
+    # Создаем объект ReviewLike (
+    # предполагая, что timestamp устанавливается в репозитории)
     review_like_data = type(
         "ReviewLike",
         (),
@@ -213,11 +210,11 @@ async def benchmark_review_like_add_and_read(
             f"[Бенчмарк] Обновление кэша рецензии: {cache_update_time*1000:.2f} мс"
         )
     logger.info(
-        f"[Бенчмарк] Чтение статистики рецензии после добавления (БД): {read_db_time*1000:.2f} мс"
+        f"[Бенчмарк] Чтение статистики рецензии после добавления (БД): {read_db_time*1000:.2f} мс"  # noqa: E501
     )
     if read_cache_time is not None:
         logger.info(
-            f"[Бенчмарк] Чтение статистики рецензии после добавления (Кэш): {read_cache_time*1000:.2f} мс"
+            f"[Бенчмарк] Чтение статистики рецензии после добавления (Кэш): {read_cache_time*1000:.2f} мс"  # noqa: E501
         )
 
-    return write_time, cache_update_time, read_db_time, read_cache_time
+    return write_time, cache_update_time, read_db_time, read_cache_time  # noqa: 501

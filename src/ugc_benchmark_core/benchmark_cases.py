@@ -44,10 +44,10 @@ async def benchmark_user_likes_list(
         await asyncio.sleep(0)  # Заглушка
         cache_time = time.perf_counter() - start_time
 
-    logger.info(f"[Бенчмарк] Список лайков пользователя (БД): {db_time*1000:.2f} мс")
+    logger.info(f"[Бенчмарк] Список лайков пользователя (БД): {db_time * 1000:.2f} мс")
     if cache_time is not None:
         logger.info(
-            f"[Бенчмарк] Список лайков пользователя (Кэш): {cache_time*1000:.2f} мс"
+            f"[Бенчмарк] Список лайков пользователя (Кэш): {cache_time * 1000:.2f} мс"
         )
     return db_time, cache_time
 
@@ -73,9 +73,9 @@ async def benchmark_movie_stats(
         await asyncio.sleep(0)
         cache_time = time.perf_counter() - start_time
 
-    logger.info(f"[Бенчмарк] Статистика фильма (БД): {db_time*1000:.2f} мс")
+    logger.info(f"[Бенчмарк] Статистика фильма (БД): {db_time * 1000:.2f} мс")
     if cache_time is not None:
-        logger.info(f"[Бенчмарк] Статистика фильма (Кэш): {cache_time*1000:.2f} мс")
+        logger.info(f"[Бенчмарк] Статистика фильма (Кэш): {cache_time * 1000:.2f} мс")
     return db_time, cache_time
 
 
@@ -99,10 +99,12 @@ async def benchmark_user_bookmarks_list(
         await asyncio.sleep(0)
         cache_time = time.perf_counter() - start_time
 
-    logger.info(f"[Бенчмарк] Список закладок пользователя (БД): {db_time*1000:.2f} мс")
+    logger.info(
+        f"[Бенчмарк] Список закладок пользователя (БД): {db_time * 1000:.2f} мс"
+    )
     if cache_time is not None:
         logger.info(
-            f"[Бенчмарк] Список закладок пользователя (Кэш): {cache_time*1000:.2f} мс"
+            f"[Бенчмарк] Список закладок пользователя (Кэш): {cache_time * 1000:.2f} мс"
         )
     return db_time, cache_time
 
@@ -160,13 +162,15 @@ async def benchmark_realtime_like_add_and_read(
         await asyncio.sleep(0)
         read_cache_time = time.perf_counter() - start_time_read_cache
 
-    logger.info(f"[Бенчмарк] Добавление лайка (БД): {write_time*1000:.2f} мс")
+    logger.info(f"[Бенчмарк] Добавление лайка (БД): {write_time * 1000:.2f} мс")
     if cache_update_time is not None:
-        logger.info(f"[Бенчмарк] Обновление кэша: {cache_update_time*1000:.2f} мс")
-    logger.info(f"[Бенчмарк] Чтение после добавления (БД): {read_db_time*1000:.2f} мс")
+        logger.info(f"[Бенчмарк] Обновление кэша: {cache_update_time * 1000:.2f} мс")
+    logger.info(
+        f"[Бенчмарк] Чтение после добавления (БД): {read_db_time * 1000:.2f} мс"
+    )
     if read_cache_time is not None:
         logger.info(
-            f"[Бенчмарк] Чтение после добавления (Кэш): {read_cache_time*1000:.2f} мс"
+            f"[Бенчмарк] Чтение после добавления (Кэш): {read_cache_time * 1000:.2f} мс"
         )
 
     return write_time, cache_update_time, read_db_time, read_cache_time
@@ -229,20 +233,20 @@ async def benchmark_review_like_add_and_read(
     #     read_cache_time = time.perf_counter() - start_time_read_cache
 
     logger.info(
-        f"[Бенчмарк] Добавление лайка к рецензии (БД): {write_time*1000:.2f} мс"
+        f"[Бенчмарк] Добавление лайка к рецензии (БД): {write_time * 1000:.2f} мс"
     )
     if cache_update_time is not None:
         logger.info(
-            f"[Бенчмарк] Обновление кэша рецензии: " f"{cache_update_time*1000:.2f} мс"
+            f"[Бенчмарк] Обновление кэша рецензии: {cache_update_time * 1000:.2f} мс"
         )
     logger.info(
         f"[Бенчмарк] Чтение статистики рецензии "
-        f"после добавления (БД): {read_db_time*1000:.2f} мс"
+        f"после добавления (БД): {read_db_time * 1000:.2f} мс"
     )
     if read_cache_time is not None:
         logger.info(
             f"[Бенчмарк] Чтение статистики рецензии "
-            f"после добавления (Кэш): {read_cache_time*1000:.2f} мс"
+            f"после добавления (Кэш): {read_cache_time * 1000:.2f} мс"
         )
 
     return write_time, cache_update_time, read_db_time, read_cache_time

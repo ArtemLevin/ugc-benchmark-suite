@@ -1,26 +1,24 @@
-import asyncio
 import random
-from uuid import uuid4
 from datetime import datetime
+from uuid import uuid4
 
+from config import BenchmarkConfig
+from database import MongoRepository
 from faker import Faker
 from tqdm.auto import tqdm
 
-from config import BenchmarkConfig, config
-from database import MongoRepository, MongoConnection
 from ugc_benchmark_core.data_generator import AbstractDataGenerator
+from ugc_benchmark_core.entities import Bookmark, Like, Movie, Review, ReviewLike, User
 from ugc_benchmark_core.logger import setup_logger
-from ugc_benchmark_core.entities import User, Movie, Like, Review, ReviewLike, Bookmark
 
-
-fake = Faker('ru_RU')
+fake = Faker("ru_RU")
 logger = setup_logger(__name__)
 
 
 class MongoDataGenerator(AbstractDataGenerator):
     def __init__(
-        self, 
-        config: BenchmarkConfig, 
+        self,
+        config: BenchmarkConfig,
         db_repo: MongoRepository,
         batch_size: int = 10000,
     ) -> None:
@@ -36,7 +34,9 @@ class MongoDataGenerator(AbstractDataGenerator):
 
         logger.info("Начало загрузки пользователей")
 
-        for _ in tqdm(range(0, self.config.num_users, self.batch_size), desc="Users", unit="batch"):
+        for _ in tqdm(
+            range(0, self.config.num_users, self.batch_size), desc="Users", unit="batch"
+        ):
             batch = [
                 User(id=str(uuid4()), name=fake.name())
                 for _ in range(min(self.batch_size, self.config.num_users))
@@ -47,7 +47,11 @@ class MongoDataGenerator(AbstractDataGenerator):
 
         logger.info("Начало загрузки фильмов")
 
-        for _ in tqdm(range(0, self.config.num_movies, self.batch_size), desc="Movies", unit="batch"):
+        for _ in tqdm(
+            range(0, self.config.num_movies, self.batch_size),
+            desc="Movies",
+            unit="batch",
+        ):
             batch = [
                 Movie(id=str(uuid4()), title=fake.catch_phrase())
                 for _ in range(min(self.batch_size, self.config.num_movies))
@@ -68,17 +72,26 @@ class MongoDataGenerator(AbstractDataGenerator):
 
         for user_id in tqdm(user_ids, desc="User Activity", unit="user"):
             # --- Likes ---
-            liked_movies = random.sample(movie_ids, min(self.config.likes_per_user, len(movie_ids)))
+            liked_movies = random.sample(
+                movie_ids, min(self.config.likes_per_user, len(movie_ids))
+            )
             likes = [
-                Like(user_id=user_id, movie_id=movie_id, rating=fake.random_int(min=1, max=10), timestamp=datetime.now())
+                Like(
+                    user_id=user_id,
+                    movie_id=movie_id,
+                    rating=fake.random_int(min=1, max=10),
+                    timestamp=datetime.now(),
+                )
                 for movie_id in liked_movies
             ]
             await self.db_repo.bulk_insert_likes(likes)
 
             # --- Bookmarks ---
-            bookmarked_movies = random.sample(movie_ids, min(self.config.bookmarks_per_user, len(movie_ids)))
+            bookmarked_movies = random.sample(
+                movie_ids, min(self.config.bookmarks_per_user, len(movie_ids))
+            )
             bookmarks = [
-                Bookmark(user_id=user_id,movie_id=movie_id,timestamp=datetime.now())
+                Bookmark(user_id=user_id, movie_id=movie_id, timestamp=datetime.now())
                 for movie_id in bookmarked_movies
             ]
             await self.db_repo.bulk_insert_bookmarks(bookmarks)

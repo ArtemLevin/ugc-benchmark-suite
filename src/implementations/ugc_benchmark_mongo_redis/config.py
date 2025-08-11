@@ -1,4 +1,5 @@
 from pathlib import Path
+
 import yaml
 
 from ugc_benchmark_core import root_dir
@@ -33,7 +34,7 @@ class BenchmarkConfig(AbstractBenchmarkConfig):
         with open(path, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
         return cls(**data)
-    
+
     # --- Параметры генерации данных ---
     @property
     def num_users(self) -> int:

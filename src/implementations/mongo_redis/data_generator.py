@@ -7,7 +7,14 @@ from typing import Dict
 from src.implementations.mongo_redis.db_repository import MongoDbRepository
 from src.ugc_benchmark_core.config import AbstractBenchmarkConfig
 from src.ugc_benchmark_core.data_generator import AbstractDataGenerator
-from src.ugc_benchmark_core.entities import Bookmark, Like, Movie, Review, ReviewLike, User
+from src.ugc_benchmark_core.entities import (
+    Bookmark,
+    Like,
+    Movie,
+    Review,
+    ReviewLike,
+    User,
+)
 
 logger = logging.getLogger(__name__)
 

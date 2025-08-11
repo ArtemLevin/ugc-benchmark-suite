@@ -2,20 +2,27 @@ import os
 
 import redis.asyncio as redis
 
-from ugc_benchmark_core.cache import AbstractCacheRepository, AbstractCacheConnection
+from src.ugc_benchmark_core.cache import (
+    AbstractCacheConnection,
+    AbstractCacheRepository,
+)
 
 
 class RedisCacheConnection(AbstractCacheConnection):
     def __init__(self):
         self.conn = None
-        self.dsn = {"host": os.getenv("REDIS_HOST"), "port": os.getenv("REDIS_PORT"), "db": os.getenv("REDIS_DB")}
+        self.dsn = {
+            "host": os.getenv("REDIS_HOST"),
+            "port": os.getenv("REDIS_PORT"),
+            "db": os.getenv("REDIS_DB"),
+        }
 
     async def connect(self):
         self.conn = redis.Redis(**self.dsn)
 
     async def close(self):
         await self.conn.close()
-        
+
 
 class RedisCacheRepository(AbstractCacheRepository):
     def __init__(self, connection: RedisCacheConnection):

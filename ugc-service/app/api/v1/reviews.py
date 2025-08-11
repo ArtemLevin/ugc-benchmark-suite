@@ -25,7 +25,8 @@ async def create_review(
 
 @router.get("/{review_id}", response_model=ReviewResponse)
 async def get_review(
-    review_id: UUID, service: ReviewService = Depends(get_review_service)  # noqa: B008
+    review_id: UUID,
+    service: ReviewService = Depends(get_review_service),  # noqa: B008
 ):
     review = await service.get_review(review_id)
     if not review:
@@ -51,7 +52,8 @@ async def update_review(
 
 @router.delete("/{review_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_review(
-    review_id: UUID, service: ReviewService = Depends(get_review_service)  # noqa: B008
+    review_id: UUID,
+    service: ReviewService = Depends(get_review_service),  # noqa: B008
 ):
     deleted = await service.delete_review(review_id)
     if not deleted:

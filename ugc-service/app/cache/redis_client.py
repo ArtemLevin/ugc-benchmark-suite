@@ -1,13 +1,16 @@
 from contextlib import asynccontextmanager
 
+import structlog
 from redis.asyncio import ConnectionPool, Redis
+
+logger = structlog.get_logger(__name__)
 
 
 class RedisManager:
     def __init__(self, redis_url: str):
         self.redis_url = redis_url
-        self.pool: ConnectionPool | None = None
-        self.client: Redis | None = None
+        self.pool = None
+        self.client = None
 
     async def __aenter__(self):
         await self.connect()
@@ -21,15 +24,15 @@ class RedisManager:
             self.pool = ConnectionPool.from_url(self.redis_url)
             self.client = Redis(connection_pool=self.pool)
             await self.client.ping()
-            print("Redis connected successfully")
+            logger.info("Redis connected successfully")
         except Exception as e:
-            print(f"Redis connection failed: {e}")
+            logger.error("Redis connection failed", error=str(e))
             raise
 
     async def disconnect(self):
         if self.client:
             await self.client.close()
-            print("Redis connection closed")
+            logger.info("Redis connection closed")
 
     @asynccontextmanager
     async def get_client(self):

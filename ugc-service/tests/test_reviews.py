@@ -58,8 +58,8 @@ class TestReviewsAPI:
             payload = {
                 "user_id": str(uuid.uuid4()),
                 "film_id": str(sample_film_id),
-                "title": f"Рецензия {i+1}",
-                "content": f"Содержание {i+1}",
+                "title": f"Рецензия {i + 1}",
+                "content": f"Содержание {i + 1}",
                 "rating": 8,
             }
             resp = await async_client.post(f"{BASE}/reviews/", json=payload)
@@ -78,8 +78,8 @@ class TestReviewsAPI:
             payload = {
                 "user_id": str(sample_user_id),
                 "film_id": str(uuid.uuid4()),
-                "title": f"Моя рецензия {i+1}",
-                "content": f"Моё мнение {i+1}",
+                "title": f"Моя рецензия {i + 1}",
+                "content": f"Моё мнение {i + 1}",
                 "rating": 7 + i,
             }
             resp = await async_client.post(f"{BASE}/reviews/", json=payload)
